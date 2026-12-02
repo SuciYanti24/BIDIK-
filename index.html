@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidik: olahraga menembak sasaran tanpa senjata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --court: #12352b;
+    --court-deep: #0a211b;
+    --line: #e9efe6;
+    --ball: #d7ef3b;
+    --clay: #c8643c;
+    --ink: #f2f6ef;
+    --muted: #93a99d;
+    --ok: #5fd68a;
+    --bad: #ff7a6b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Familjen Grotesk", system-ui, sans-serif;
+    background: var(--court-deep);
+    color: var(--ink);
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 20px;
+    padding: 20px;
+    align-items: start;
+  }
+
+  /* ================= PANEL KIRI ================= */
+  .panel {
+    background: var(--court);
+    border: 1px solid rgba(233,239,230,.14);
+    border-radius: 14px;
+    padding: 22px 20px;
+    display: flex; flex-direction: column; gap: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .view { display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 3rem; line-height: .9; margin: 0; letter-spacing: -.03em; font-weight: 700; }
+  h1 span { color: var(--ball); }
+  .tagline { margin: 6px 0 0; color: var(--muted); line-height: 1.4; font-size: .95rem; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); }
+  .field > span { font-weight: 700; color: var(--ink); }
+  input[type=text], input:not([type]) {
+    font: inherit; color: var(--ink);
+    background: var(--court-deep);
+    border: 1px solid rgba(233,239,230,.14);
+    border-radius: 10px; padding: 11px 12px;
+  }
+  input::placeholder { color: #5f776b; }
+
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 10px;
+    padding: 12px 12px; cursor: pointer; color: var(--ink);
+  }
+  button:hover:not(:disabled) { filter: brightness(1.1); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid var(--ball); outline-offset: 2px; }
+  button.start { background: var(--ball); color: #1b2a05; font-size: 1.05rem; }
+  button.alt { background: rgba(233,239,230,.1); }
+  button.accent { background: var(--clay); }
+  button.alt[aria-pressed="true"] { background: rgba(215,239,59,.18); box-shadow: inset 0 0 0 2px var(--ball); }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--court-deep); border-radius: 10px; padding: 4px; gap: 4px; }
+  .seg button { background: transparent; color: var(--muted); padding: 10px; }
+  .seg button[aria-pressed="true"] { background: rgba(233,239,230,.14); color: var(--ink); }
+
+  .modecard { background: var(--court-deep); border-radius: 10px; padding: 14px 16px; }
+  .modecard h3 { margin: 0 0 4px; font-size: 1.25rem; }
+  .modecard small { color: var(--muted); line-height: 1.4; display: block; }
+
+  .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+  .lvl { padding: 6px 2px 5px; background: rgba(233,239,230,.08); display: grid; gap: 1px; justify-items: center; font-size: .95rem; }
+  .lvl small { font-size: .62rem; color: var(--ball) !important; letter-spacing: .05em; }
+  .lvl[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ball); background: rgba(215,239,59,.16); }
+  .lvl:disabled small { color: var(--muted) !important; }
+  .duo-set { display: grid; gap: 10px; margin-top: 12px; }
+  select {
+    font: inherit; color: var(--ink); background: var(--court);
+    border: 1px solid rgba(233,239,230,.14); border-radius: 10px; padding: 10px 12px;
+  }
+
+  .duel { display: grid; gap: 6px; }
+  .duel .pl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; background: var(--court-deep); border-radius: 10px; padding: 10px 12px; border: 2px solid transparent; }
+  .duel .pl.aktif { border-color: var(--ball); }
+  .duel .pl b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .duel .pl strong { font-size: 1.4rem; grid-row: span 2; align-self: center; font-variant-numeric: tabular-nums; }
+  .duel .pl small { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .giliran { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; background: rgba(10,33,27,.92); border: 1px solid rgba(215,239,59,.4); border-radius: 16px; padding: 22px 34px; min-width: 260px; }
+  .giliran small { color: var(--ball); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; }
+  .giliran h2 { margin: 6px 0; font-size: 2.2rem; letter-spacing: -.02em; }
+  .giliran p { margin: 0; color: var(--muted); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  #hBtns button { padding: 12px 6px; }
+  #hBtns.dua { grid-template-columns: 1fr 1fr; }
+
+  #statBox[open] { display: grid; gap: 10px; }
+  #statBox .seclabel { margin: 6px 0 -2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stats div { background: var(--court-deep); border-radius: 8px; padding: 7px 10px; }
+  .stats small { display: block; color: var(--muted); font-size: .75rem; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .badge { background: var(--court-deep); border-radius: 8px; padding: 8px 4px; text-align: center; font-size: .72rem; line-height: 1.25; color: var(--ink); }
+  .badge span { display: block; font-size: 1.4rem; margin-bottom: 2px; }
+  .badge.terkunci { opacity: .35; filter: grayscale(1); }
+  .riwayat { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .85rem; }
+  .riwayat li { display: flex; justify-content: space-between; gap: 8px; background: rgba(233,239,230,.05); border-radius: 6px; padding: 5px 8px; }
+  .riwayat li small { color: var(--muted); white-space: nowrap; }
+  .riwayat:empty::after { content: "Belum ada sesi."; color: var(--muted); }
+  #btnResetStat { font-size: .85rem; padding: 9px; color: var(--bad); }
+
+  .toasts { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; z-index: 5; }
+  .toast { background: rgba(10,33,27,.95); border: 1px solid var(--ball); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: toastIn .35s ease-out, toastOut .4s ease-in 2.6s forwards; white-space: nowrap; }
+  .toast small { display: block; color: var(--muted); font-weight: 400; font-size: .8rem; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-12px) scale(.96); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
+  .badge-baru { color: var(--ink); margin: 6px 0 0; font-size: .9rem; line-height: 1.4; }
+  .badge-baru:empty { display: none; }
+
+  .btns2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btns3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btns3 button { padding: 12px 6px; font-size: .92rem; }
+  .seclabel { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: -6px; }
+
+  #pesan { margin: 0; color: var(--bad); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88rem; }
+  #pesan:empty { display: none; }
+
+  details { background: rgba(233,239,230,.04); border-radius: 10px; padding: 10px 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details[open] summary { margin-bottom: 10px; }
+  details ol, details ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.5; font-size: .9rem; }
+  details li + li { margin-top: 4px; }
+  .set { display: grid; gap: 12px; font-size: .9rem; color: var(--muted); }
+  .set label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .set .range { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+  .set .range span { color: var(--ink); }
+  .set .range output { font-variant-numeric: tabular-nums; color: var(--ball); }
+  .set .range input { grid-column: 1 / -1; width: 100%; accent-color: var(--ball); }
+  .set input[type=checkbox] { accent-color: var(--ball); width: 16px; height: 16px; }
+
+  .who { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .who b { font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who span { color: var(--ball); font-weight: 700; font-size: .9rem; white-space: nowrap; }
+  .score { background: var(--court-deep); border-radius: 10px; padding: 14px 16px; font-variant-numeric: tabular-nums; }
+  .score .big { font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  .score .big small { font-size: 1rem; font-weight: 400; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .score p { margin: 6px 0 0; display: flex; justify-content: space-between; color: var(--muted); }
+  .score p b { color: var(--ink); font-weight: 500; }
+  .series { display: flex; flex-wrap: wrap; gap: 6px; font-size: .85rem; }
+  .series span { background: rgba(233,239,230,.08); padding: 4px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .series:empty { display: none; }
+
+  ul.status { list-style: none; margin: 0; padding: 12px 0 0; display: grid; gap: 9px; border-top: 1px solid rgba(233,239,230,.1); }
+  ul.status li { display: flex; align-items: center; gap: 10px; font-size: .92rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #4a6257; flex: none; }
+  li[data-state="ok"] .dot { background: var(--ok); }
+  li[data-state="wait"] .dot { background: var(--ball); }
+  li[data-state="bad"] .dot { background: var(--bad); }
+  li small { display: block; color: var(--muted); }
+
+  /* ================= ARENA ================= */
+  .stage {
+    --ar: 1.7778;
+    position: relative;
+    background: radial-gradient(ellipse at 50% 120%, #1d4a3c 0%, var(--court) 60%, var(--court-deep) 100%);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(233,239,230,.14);
+    aspect-ratio: var(--ar);
+    width: min(100%, calc((100vh - 40px) * var(--ar)));
+    justify-self: center;
+  }
+  .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .stage video { transform: scaleX(-1); }   /* hanya video yang dicerminkan, koordinat di-mirror manual */
+  #scene3d { display: none; }
+  .stage.mode3d #scene3d { display: block; }
+  /* Tampilan 3D: video kamera jadi layar kecil di pojok kanan atas */
+  .stage.mode3d video {
+    inset: auto; top: 58px; right: 12px; width: 22%; height: auto;
+    border-radius: 10px; border: 2px solid rgba(233,239,230,.6); box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  .stage.mode3d:not(.cam) video { display: none; }
+  .stage canvas { cursor: none; touch-action: none; }
+  .placeholder { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+  .placeholder p { background: var(--court-deep); padding: 14px 18px; border-radius: 10px; margin: 0; max-width: 44ch; line-height: 1.45; white-space: pre-line; }
+
+  .hud { position: absolute; inset: 0; pointer-events: none; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+  .hud button { pointer-events: auto; }
+  .hud-top, .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .hud-top { align-items: flex-start; }
+  .chip { background: rgba(10,33,27,.82); padding: 7px 12px; border-radius: 9px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; backdrop-filter: blur(4px); }
+  .chip.big { font-size: 1.3rem; padding: 6px 14px; }
+  .chip.warn { color: var(--bad); }
+  #hudPostur[data-state="ok"] { color: var(--ok); }
+  #hudPostur[data-state="bent"], #hudPostur[data-state="down"] { color: var(--ball); }
+  #hudPostur[data-state="none"] { color: var(--muted); }
+
+  .ammo-box { background: rgba(10,33,27,.82); padding: 8px 12px; border-radius: 9px; display: grid; gap: 6px; min-width: 150px; }
+  .ammo-box small { color: var(--muted); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+  .ammo { display: flex; gap: 4px; }
+  .ammo i { width: 8px; height: 22px; border-radius: 4px 4px 2px 2px; background: linear-gradient(#f3d27a 0 35%, #b9862f 35%); transition: opacity .15s; }
+  .ammo i.kosong { opacity: .18; }
+  .reload { position: relative; height: 22px; border-radius: 6px; background: rgba(233,239,230,.12); overflow: hidden; font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+  .reload i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ball); opacity: .35; width: 0; }
+  .reload span { position: relative; }
+
+  .hud-hint { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(10,33,27,.88); padding: 9px 14px; border-radius: 9px; font-weight: 700; text-align: center; max-width: 80%; }
+  .hud-hint.warn { color: var(--bad); }
+
+  .tutor { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); width: min(440px, 88%); background: rgba(10,33,27,.92); border: 1px solid rgba(215,239,59,.35); border-radius: 12px; padding: 14px 16px; backdrop-filter: blur(4px); }
+  .tutor small { color: var(--ball); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: .75rem; }
+  .tutor h3 { margin: 4px 0 4px; font-size: 1.25rem; }
+  .tutor p { margin: 0 0 10px; color: var(--muted); line-height: 1.45; }
+  .tutor .bar { height: 5px; border-radius: 3px; background: rgba(233,239,230,.12); overflow: hidden; margin-bottom: 10px; }
+  .tutor .bar i { display: block; height: 100%; width: 0; background: var(--ball); }
+  .tutor .btns2 { grid-template-columns: auto; justify-content: end; }
+  .tutor button { padding: 8px 14px; }
+
+  .corner { position: absolute; right: 12px; bottom: 12px; text-align: right; display: grid; gap: 4px; justify-items: end; pointer-events: none; }
+  .corner span { background: rgba(10,33,27,.75); padding: 4px 8px; border-radius: 6px; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .hud:not([hidden]) ~ .corner { bottom: 64px; }
+
+  /* ================= DIALOG HASIL ================= */
+  dialog { background: var(--court); color: var(--ink); border: 1px solid rgba(233,239,230,.18); border-radius: 16px; padding: 24px; width: min(440px, 92vw); }
+  dialog::backdrop { background: rgba(5,15,12,.7); }
+  dialog h2 { margin: 0; font-size: 1.6rem; }
+  dialog .sub { margin: 4px 0 14px; color: var(--muted); }
+  .hbig { font-size: 3.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .hbig small { font-size: 1.1rem; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .rekor { color: var(--ball); font-weight: 700; margin: 6px 0 0; min-height: 1.2em; }
+  .hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 18px; }
+  .hgrid div { background: var(--court-deep); border-radius: 10px; padding: 10px 12px; }
+  .hgrid dt { color: var(--muted); font-size: .8rem; }
+  .hgrid dd { margin: 2px 0 0; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    body { grid-template-columns: 1fr; }
+    .panel { max-height: none; }
+    .stage { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <header>
+    <h1>Bidik<span>.</span></h1>
+    <p class="tagline">Olahraga menembak sasaran tanpa senjata. Tanganmu yang membidik.</p>
+  </header>
+
+  <!-- ========== MENU ========== -->
+  <section class="view" id="viewMenu">
+    <label class="field"><span>Nama penembak</span>
+      <input id="nama" maxlength="24" placeholder="Contoh: Tim Garuda" autocomplete="off">
+    </label>
+
+    <div class="field"><span>Kontrol</span>
+      <div class="seg" role="group" aria-label="Kontrol">
+        <button type="button" data-ctl="kamera" aria-pressed="true">Kamera</button>
+        <button type="button" data-ctl="mouse" aria-pressed="false">Mouse / sentuh</button>
+      </div>
+    </div>
+
+    <div class="field"><span>Tampilan</span>
+      <div class="seg" role="group" aria-label="Tampilan">
+        <button type="button" data-view="2d" aria-pressed="true">2D di atas kamera</button>
+        <button type="button" data-view="3d" aria-pressed="false">3D lapangan</button>
+      </div>
+    </div>
+
+    <div class="modecard">
+      <h3 id="mcJudul">Latihan bebas</h3>
+      <small id="mcDesk">-</small>
+      <div class="levels" id="karierBox" hidden></div>
+      <div class="duo-set" id="berduaBox" hidden>
+        <label class="field"><span>Nama penembak 2</span>
+          <input id="nama2" maxlength="24" placeholder="Contoh: Tim Rajawali" autocomplete="off">
+        </label>
+        <label class="field"><span>Giliran per penembak</span>
+          <select id="giliranN">
+            <option value="1">1 seri (10 tembakan)</option>
+            <option value="2" selected>2 seri (20 tembakan)</option>
+            <option value="3">3 seri (30 tembakan)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="btns3">
+      <button type="button" class="alt" data-mode="karier" aria-pressed="false">Karier</button>
+      <button type="button" class="alt" data-mode="latihan" aria-pressed="true">Latihan</button>
+      <button type="button" class="alt" data-mode="waktu" aria-pressed="false">Waktu 60s</button>
+    </div>
+    <div class="btns2">
+      <button type="button" class="accent" id="btnTutorial">Tutorial</button>
+      <button type="button" class="start" id="btnMulai">Mulai</button>
+    </div>
+    <p id="pesan" role="alert"></p>
+
+    <div class="seclabel">Main bersama</div>
+    <button type="button" class="alt" data-mode="berdua" aria-pressed="false">Berdua, satu kamera (bergantian)</button>
+
+    <details>
+      <summary>Pengaturan</summary>
+      <div class="set">
+        <div class="range">
+          <span>Sensitivitas bidik</span><output id="setGainVal">2.6x</output>
+          <input type="range" id="setGain" min="1" max="4" step="0.1">
+        </div>
+        <div class="range">
+          <span>Kehalusan bidik (anti getar)</span><output id="setSmoothVal">55%</output>
+          <input type="range" id="setSmooth" min="0" max="100" step="5">
+        </div>
+        <div class="range">
+          <span>Pemicu: jempol turun minimal</span><output id="setTriggerVal">30%</output>
+          <input type="range" id="setTrigger" min="15" max="55" step="5">
+        </div>
+        <label><input type="checkbox" id="setRelatif"> Bidik relatif (bidikan mulai dari tengah saat tangan diangkat)</label>
+        <label><input type="checkbox" id="setKerangka"> Tampilkan kerangka tangan dan badan</label>
+        <label><input type="checkbox" id="setSuara"> Efek suara</label>
+        <label><input type="checkbox" id="setDebug"> Info teknis (rasio jempol, sudut siku)</label>
+      </div>
+    </details>
+
+    <details>
+      <summary>Cara main</summary>
+      <ol>
+        <li><b>Pegang pistol:</b> telunjuk lurus, jempol tegak, tiga jari lain ditekuk.</li>
+        <li><b>Bidik:</b> lingkaran bidik mulai dari tengah layar saat tangan diangkat, lalu mengikuti gerak tangan. Tekan C untuk menengahkan lagi.</li>
+        <li><b>Tembak:</b> tekan jempol ke bawah. Cincin putih di sekitar bidikan menunjukkan seberapa dekat ke tembakan.</li>
+        <li><b>Postur atlet:</b> angkat lengan setinggi bahu dan luruskan ke depan.</li>
+        <li><b>Isi ulang:</b> kepalkan tangan sebentar atau turunkan lengan ke samping badan.</li>
+        <li><b>Skor:</b> cincin 1 sampai 10 seperti nomor air pistol 10 meter, plus nilai desimal (maks 10.9).</li>
+        <li><b>Tampilan:</b> "2D di atas kamera" seperti AR, atau "3D lapangan" (lapangan tembak 3D, video kamera tampil kecil di pojok).</li>
+        <li><b>Tips kamera:</b> jangan membelakangi jendela atau lampu terang, dan beri jarak 50 sampai 80 cm dari kamera.</li>
+      </ol>
+    </details>
+
+    <details id="statBox">
+      <summary>Statistik dan pencapaian</summary>
+      <div class="stats" id="statGrid"></div>
+      <div class="seclabel" id="badgeJudul">Pencapaian</div>
+      <div class="badges" id="badgeGrid"></div>
+      <div class="seclabel">Riwayat terakhir</div>
+      <ol class="riwayat" id="riwayat"></ol>
+      <button type="button" class="alt" id="btnResetStat">Hapus semua data</button>
+    </details>
+  </section>
+
+  <!-- ========== SAAT BERMAIN ========== -->
+  <section class="view" id="viewGame" hidden>
+    <div class="who"><b id="gNama">Penembak</b><span id="gMode">Latihan</span></div>
+    <div class="score">
+      <div class="big"><span id="gSkor">0</span><small>poin</small></div>
+      <p><span>Tembakan</span><b id="gTembak">0</b></p>
+      <p><span>Kena sasaran</span><b id="gKena">0</b></p>
+      <p><span>Akurasi</span><b id="gAkurasi">-</b></p>
+      <p><span>Rata-rata per tembakan</span><b id="gRata">-</b></p>
+      <p><span>Tembakan terbaik</span><b id="gTerbaik">-</b></p>
+      <p><span>Tembakan terakhir</span><b id="gTerakhir">-</b></p>
+      <p><span>Postur benar saat menembak</span><b id="gPostur">-</b></p>
+    </div>
+    <div class="series" id="gSeri" aria-label="Skor per seri"></div>
+    <div class="duel" id="gDuel" hidden></div>
+    <div class="btns2">
+      <button type="button" class="alt" id="btnIsi">Isi ulang (R)</button>
+      <button type="button" class="accent" id="btnSelesai">Selesai</button>
+    </div>
+    <button type="button" class="alt" id="btnTengah">Tengahkan bidikan (C)</button>
+  </section>
+
+  <ul class="status" aria-label="Status sistem">
+    <li id="stKamera" data-state="idle"><span class="dot"></span><div>Kamera<small>belum aktif</small></div></li>
+    <li id="stModel"  data-state="idle"><span class="dot"></span><div>Model pose dan tangan<small>belum dimuat</small></div></li>
+    <li id="stGestur" data-state="idle"><span class="dot"></span><div>Gestur tangan<small>-</small></div></li>
+    <li id="stLengan" data-state="idle"><span class="dot"></span><div>Postur lengan<small>-</small></div></li>
+  </ul>
+</aside>
+
+<main class="stage" id="stage">
+  <canvas id="scene3d"></canvas>
+  <video id="video" playsinline muted></video>
+  <canvas id="game"></canvas>
+  <div class="placeholder" id="placeholder"><p id="phText">Pilih mode di panel kiri lalu tekan "Mulai".
+Belum punya kamera? Pilih Kontrol: Mouse / sentuh.</p></div>
+
+  <div class="hud" id="hud" hidden>
+    <div class="hud-top">
+      <div class="chip" id="hudMode">Latihan</div>
+      <div class="chip big" id="hudTimer">0:00</div>
+      <div class="chip" id="hudScore">0 poin</div>
+    </div>
+
+    <div class="tutor" id="tutor" hidden>
+      <small id="tutStep">Langkah 1/6</small>
+      <h3 id="tutJudul">-</h3>
+      <p id="tutTeks">-</p>
+      <div class="bar"><i id="tutBar"></i></div>
+      <div class="btns2"><button type="button" class="alt" id="tutLewati">Lewati</button></div>
+    </div>
+
+    <div class="hud-hint" id="hudHint" hidden></div>
+
+    <div class="giliran" id="giliran" hidden>
+      <small id="gilKe">Giliran 1 dari 4</small>
+      <h2 id="gilNama">Penembak</h2>
+      <p id="gilHitung">Bersiap... 3</p>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="ammo-box">
+        <small>Magasin</small>
+        <div class="ammo" id="hudAmmo"></div>
+        <div class="reload" id="hudReload" hidden><i id="hudReloadBar"></i><span>Mengisi ulang...</span></div>
+      </div>
+      <div class="chip" id="hudPostur" data-state="none">Postur: -</div>
+    </div>
+  </div>
+
+  <div class="corner">
+    <span id="hudDebug" hidden></span>
+    <span id="fps" hidden>Tangan 0 FPS</span>
+  </div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</main>
+
+<dialog id="hasil">
+  <h2 id="hJudul">Sesi selesai</h2>
+  <p class="sub" id="hSub">-</p>
+  <div class="hbig"><span id="hSkor">0</span><small>poin</small></div>
+  <p class="rekor" id="hRekor"></p>
+  <p class="badge-baru" id="hBadge"></p>
+  <dl class="hgrid" id="hGrid"></dl>
+  <div class="btns3" id="hBtns">
+    <button type="button" class="alt" id="hMenu">Menu</button>
+    <button type="button" class="alt" id="hLagi">Main lagi</button>
+    <button type="button" class="start" id="hLanjut">Level berikutnya</button>
+  </div>
+</dialog>
+
+<script type="module">
+// PENTING: jangan pakai id="dbg", "err", "out", "Module" di HTML.
+// Nama-nama itu dipakai kode WASM MediaPipe dan akan bentrok (error "dbg is not a function").
+
+// Versi MediaPipe bisa diganti tanpa mengedit kode: buka  index.html?v=0.10.18
+const MP_VERSION = new URLSearchParams(location.search).get("v") || "0.10.21";
+const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+const WASM = `${MP_BASE}/wasm`;
+let PoseLandmarker, HandLandmarker, FilesetResolver;
+// Dicoba berurutan: file lokal di folder "models" dulu (paling andal), baru internet.
+const POSE_MODEL = [
+  "models/pose_landmarker_lite.task",
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"
+];
+const HAND_MODEL = [
+  "models/hand_landmarker.task",
+  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+];
+
+// ============ PARAMETER (ubah di sini kalau gestur kurang pas) ============
+const PARAMS = {
+  AIM_EXTEND: 0.5,     // titik bidik sedikit di depan ujung telunjuk
+  STRAIGHT_T: 0.78,    // kelurusan jari (0..1): telunjuk dianggap lurus kalau > ini
+  CURL_T: 0.72,        // jari dianggap menekuk kalau kelurusan < ini
+  THUMB_MIN: 0.35,     // jempol dianggap "tegak" (pemicu siap) kalau nilainya pernah > ini
+  REARM: 0.5,          // setelah menembak, jempol harus naik lagi minimal 50% dari jarak turunnya
+  COOLDOWN: 350,       // jeda minimal antar tembakan (ms)
+  LOCK_MAX_AGE: 400,   // posisi bidik "dikunci" saat jempol mulai turun, berlaku maks sekian ms
+  ELBOW_OK: 150,       // sudut siku (derajat) untuk lengan dianggap lurus
+  POSE_EVERY: 3,       // model pose dijalankan tiap 3 frame (tangan tiap frame) supaya FPS tinggi
+  PISTOL_GRACE: 400,   // toleransi gestur pistol hilang sesaat, misalnya saat jempol ditekan (ms)
+  RECENTER_AFTER: 1000,// tangan hilang lebih lama dari ini -> saat diangkat lagi bidikan mulai dari tengah
+  ARM_DELAY: 350,      // gestur pistol harus stabil sekian ms dulu sebelum pemicu aktif (cegah tembakan saat tangan baru diangkat)
+  MIN_DROP: 0.15,      // jempol harus turun minimal sejauh ini (satuan panjang telapak), getaran kecil tidak dihitung
+  CONFIRM_FRAMES: 2,   // jempol harus terbaca "turun" di 2 frame berturut-turut (cegah 1 frame deteksi yang meleset)
+  MAX_AIM_SPEED: 2.5,  // tangan sedang diayun cepat (layar/detik) -> pemicu diabaikan; atlet menembak saat tangan diam
+  FIST_HOLD: 400,      // tahan kepalan sekian ms untuk isi ulang
+  ARMDOWN_HOLD: 600,   // tahan lengan turun sekian ms untuk isi ulang
+  RELOAD_TIME: 1100,   // lama animasi isi ulang (ms)
+  MAG: 10,             // isi magasin = 1 seri air pistol
+  TIME_LIMIT: 60       // durasi mode Waktu (detik)
+};
+
+const MODES = {
+  latihan:  { judul: "Latihan bebas",  hud: "Latihan",  desk: "Satu papan sasaran tetap, seri 10 tembakan, tanpa batas waktu. Lubang peluru tetap terlihat sampai isi ulang." },
+  waktu:    { judul: "Waktu 60 detik", hud: "Waktu 60", desk: "Sasaran berpindah setiap kali kena. Kumpulkan poin sebanyak mungkin sebelum waktu habis." },
+  karier:   { judul: "Karier",         hud: "Karier",   desk: "" },
+  berdua:   { judul: "Berdua, satu kamera", hud: "Berdua",
+              desk: "Dua penembak bergantian memakai satu kamera. Tiap giliran 1 seri (10 tembakan) di papan sasaran tetap, seperti babak kualifikasi air pistol. Skor sama? Pemenang ditentukan nilai desimal." },
+  tutorial: { judul: "Tutorial",       hud: "Tutorial", desk: "" }
+};
+
+// ============ LEVEL KARIER ============
+// r = jari-jari sasaran (bagian dari tinggi layar), butuh = poin minimal untuk lulus.
+// move: h = geser kiri-kanan (amp bagian dari lebar), circle = memutar (amp bagian dari tinggi), speed = rad/detik.
+// popup: sasaran hanya muncul "up" ms, lalu hilang "down" ms dan pindah tempat.
+const LEVELS = [
+  { nama: "Pemanasan",         desk: "Sasaran diam, pindah setiap kali kena.",             waktu: 45, butuh: 40, count: 1, r: .15 },
+  { nama: "Sasaran mengecil",  desk: "Sasaran lebih kecil, butuh bidikan lebih teliti.",  waktu: 45, butuh: 45, count: 1, r: .11 },
+  { nama: "Geser pelan",       desk: "Sasaran bergerak ke kiri dan kanan.",               waktu: 45, butuh: 40, count: 1, r: .13, move: { type: "h", speed: 0.8, amp: .16 } },
+  { nama: "Muncul dan hilang", desk: "Sasaran hanya muncul 4 detik lalu pindah tempat. Garis kuning di sekeliling papan = sisa waktunya.", waktu: 45, butuh: 40, count: 1, r: .13, popup: { up: 4000, down: 700 } },
+  { nama: "Dua sasaran",       desk: "Dua sasaran bergerak sekaligus.",                   waktu: 45, butuh: 55, count: 2, r: .11, move: { type: "h", speed: 1.0, amp: .1 } },
+  { nama: "Geser cepat",       desk: "Sasaran bergerak lebih cepat dan lebih jauh.",      waktu: 45, butuh: 50, count: 1, r: .11, move: { type: "h", speed: 1.6, amp: .2 } },
+  { nama: "Kilat",             desk: "Sasaran hanya muncul 3 detik.",                     waktu: 45, butuh: 45, count: 1, r: .11, popup: { up: 3000, down: 600 } },
+  { nama: "Putaran",           desk: "Sasaran bergerak memutar.",                         waktu: 45, butuh: 50, count: 1, r: .10, move: { type: "circle", speed: 1.4, amp: .12 } },
+  { nama: "Tiga sekaligus",    desk: "Tiga sasaran bergerak yang muncul lalu hilang.",   waktu: 45, butuh: 55, count: 3, r: .10, move: { type: "h", speed: 0.8, amp: .06 }, popup: { up: 4000, down: 700 } },
+  { nama: "Final",             desk: "Sasaran kecil, memutar, dan cepat hilang.",        waktu: 60, butuh: 65, count: 2, r: .09, move: { type: "circle", speed: 1.4, amp: .08 }, popup: { up: 3000, down: 600 } }
+];
+const WAKTU_CFG = { count: 1, r: .12 };
+const starsFor = (lv, score) => score >= lv.butuh * 1.6 ? 3 : score >= lv.butuh * 1.3 ? 2 : score >= lv.butuh ? 1 : 0;
+const starText = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+function karierData() { return { unlocked: 1, stars: {}, ...store.get("karier", {}) }; }
+let selectedLevel = 0;
+
+// ============ PENCAPAIAN & STATISTIK ============
+const BADGES = [
+  { id: "pertama",  ikon: "🔫", judul: "Tembakan pertama", desk: "Lepaskan tembakan pertamamu." },
+  { id: "kena",     ikon: "🎯", judul: "Tepat sasaran",    desk: "Kenai papan sasaran." },
+  { id: "sepuluh",  ikon: "🔟", judul: "Sepuluh!",         desk: "Kenai cincin 10." },
+  { id: "x109",     ikon: "💎", judul: "Sempurna 10.9",    desk: "Tembak tepat di pusat (10.9)." },
+  { id: "beruntun", ikon: "🔥", judul: "Lima beruntun",    desk: "5 tembakan berturut-turut bernilai 9 atau 10." },
+  { id: "seri80",   ikon: "🥉", judul: "Seri 80+",         desk: "Selesaikan 1 seri 10 tembakan dengan skor 80 ke atas." },
+  { id: "seri90",   ikon: "🥇", judul: "Seri 90+",         desk: "Selesaikan 1 seri 10 tembakan dengan skor 90 ke atas." },
+  { id: "postur",   ikon: "💪", judul: "Postur atlet",     desk: "Satu sesi minimal 10 tembakan, 80% dengan postur benar." },
+  { id: "waktu100", ikon: "⏱️", judul: "Kilat 100",        desk: "Raih 100 poin di mode Waktu 60 detik." },
+  { id: "karier5",  ikon: "🧗", judul: "Separuh jalan",    desk: "Lulus level 5 Karier." },
+  { id: "tamat",    ikon: "🏆", judul: "Karier tamat",     desk: "Lulus level 10 Karier." },
+  { id: "bintang",  ikon: "⭐", judul: "Bintang penuh",    desk: "Kumpulkan 30 bintang Karier." },
+  { id: "duel",     ikon: "🤝", judul: "Duel pertama",     desk: "Selesaikan satu pertandingan Berdua." },
+  { id: "tutorial", ikon: "🎓", judul: "Siswa teladan",    desk: "Selesaikan Tutorial." },
+  { id: "ratus",    ikon: "💯", judul: "100 tembakan",     desk: "Total 100 tembakan sepanjang waktu." }
+];
+function statData() {
+  return { sesi: 0, tembak: 0, kena: 0, sepuluh: 0, poin: 0, terbaik: 0, detik: 0, posturOk: 0, posturTahu: 0, ...store.get("statistik", {}) };
+}
+function unlock(id) {
+  const data = store.get("pencapaian", {});
+  if (data[id]) return;
+  data[id] = Date.now();
+  store.set("pencapaian", data);
+  const b = BADGES.find((x) => x.id === id);
+  if (!b) return;
+  showToast(`${b.ikon} Pencapaian: ${b.judul}`, b.desk);
+  sfx.badge();
+  if (session) (session.newBadges ||= []).push(`${b.ikon} ${b.judul}`);
+}
+function showToast(text, sub = "") {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = text;
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; el.append(s); }
+  $("toasts").append(el);
+  setTimeout(() => el.remove(), 3100);
+}
+// Dipanggil setiap tembakan: statistik seumur hidup + pencapaian per tembakan
+function recordShot(hitInfo) {
+  const S = statData();
+  S.tembak++;
+  if (ctl === "kamera" && posture.state !== "none") { S.posturTahu++; if (posture.state === "ok") S.posturOk++; }
+  unlock("pertama");
+  if (hitInfo) {
+    S.kena++; S.poin += hitInfo.ring;
+    S.terbaik = Math.max(S.terbaik, hitInfo.dec);
+    unlock("kena");
+    if (hitInfo.ring === 10) { S.sepuluh++; unlock("sepuluh"); }
+    if (hitInfo.dec >= 10.9) unlock("x109");
+  }
+  game.streak = hitInfo && hitInfo.ring >= 9 ? game.streak + 1 : 0;
+  if (game.streak >= 5) unlock("beruntun");
+  if (S.tembak >= 100) unlock("ratus");
+  store.set("statistik", S);
+}
+// Dipanggil saat satu seri 10 tembakan selesai
+function recordSeries(score, shots) {
+  if (shots < PARAMS.MAG) return;
+  if (score >= 80) unlock("seri80");
+  if (score >= 90) unlock("seri90");
+}
+// Dipanggil saat sesi selesai: riwayat + pencapaian per sesi
+function recordSession(label, skorTeks, extra = {}) {
+  const S = statData();
+  S.sesi++;
+  S.detik += Math.round((performance.now() - session.start) / 1000);
+  store.set("statistik", S);
+  const riw = store.get("riwayat", []);
+  riw.unshift({ t: Date.now(), label, skor: skorTeks, tembak: extra.tembak ?? game.shots,
+                akurasi: extra.akurasi ?? (game.shots ? Math.round(game.hits / game.shots * 100) : 0) });
+  store.set("riwayat", riw.slice(0, 20));
+  if (game.shots >= 10 && game.postureKnown >= 10 && game.postureOk / game.postureKnown >= 0.8) unlock("postur");
+}
+
+function renderStats() {
+  const S = statData();
+  const menit = Math.round(S.detik / 60);
+  const rows = [
+    ["Sesi dimainkan", S.sesi],
+    ["Total tembakan", S.tembak],
+    ["Akurasi", S.tembak ? Math.round(S.kena / S.tembak * 100) + "%" : "-"],
+    ["Rata-rata/tembakan", S.tembak ? (S.poin / S.tembak).toFixed(1) : "-"],
+    ["Jumlah 10", S.sepuluh],
+    ["Tembakan terbaik", S.terbaik ? S.terbaik.toFixed(1) : "-"],
+    ["Postur benar", S.posturTahu ? Math.round(S.posturOk / S.posturTahu * 100) + "%" : "-"],
+    ["Waktu bermain", menit < 1 ? "< 1 menit" : `${menit} menit`]
+  ];
+  $("statGrid").innerHTML = rows.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
+
+  const got = store.get("pencapaian", {});
+  setText("badgeJudul", `Pencapaian (${BADGES.filter((b) => got[b.id]).length}/${BADGES.length})`);
+  $("badgeGrid").innerHTML = BADGES.map((b) =>
+    `<div class="badge${got[b.id] ? "" : " terkunci"}" title="${b.desk}"><span>${b.ikon}</span>${b.judul}</div>`).join("");
+
+  const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("riwayat").innerHTML = store.get("riwayat", []).slice(0, 8).map((r) =>
+    `<li><span><b>${r.label}</b> · ${r.skor} · ${r.tembak} tembakan · ${r.akurasi}%</span><small>${fmt.format(r.t)}</small></li>`).join("");
+}
+
+// ============ UTIL ============
+const $ = (id) => document.getElementById(id);
+const video = $("video");
+const canvas = $("game");
+const ctx = canvas.getContext("2d");
+canvas.width = 1280;
+canvas.height = 720;
+
+function setStatus(id, state, text) {
+  const li = $(id);
+  if (li.dataset.state !== state) li.dataset.state = state;
+  const el = li.querySelector("small");
+  if (el.textContent !== text) el.textContent = text;
+}
+function setText(id, text) {
+  const el = $(id);
+  if (el.textContent !== text) el.textContent = text;
+}
+function showError(msg) { $("pesan").textContent = msg; }
+function showPlaceholder(msg) {
+  if (msg) $("phText").textContent = msg;
+  $("placeholder").hidden = !msg;
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("bidik." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("bidik." + k, JSON.stringify(v)); } catch {} }
+};
+
+// ============ PENGHALUS: One Euro Filter ============
+// Filter adaptif (Casiez dkk., 2012): saat tangan diam -> sangat halus (getaran hilang),
+// saat tangan bergerak cepat -> cutoff naik sehingga bidikan tetap responsif.
+class OneEuro {
+  constructor(minCutoff = 1, beta = 3, dCutoff = 1) {
+    this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff;
+    this.reset();
+  }
+  reset() { this.x = null; this.dx = 0; this.t = 0; }
+  static alpha(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t) {
+    if (this.x === null) { this.x = x; this.t = t; this.dx = 0; return x; }
+    const dt = Math.max(1e-3, t - this.t);
+    this.t = t;
+    const dxRaw = (x - this.x) / dt;
+    this.dx += (dxRaw - this.dx) * OneEuro.alpha(this.dCutoff, dt);
+    const cutoff = this.minCutoff + this.beta * Math.abs(this.dx);
+    this.x += (x - this.x) * OneEuro.alpha(cutoff, dt);
+    return this.x;
+  }
+}
+const fX = new OneEuro(1, 6), fY = new OneEuro(1, 6);   // beta tinggi = cepat mengikuti saat tangan bergerak
+
+// ============ PENGATURAN ============
+const settings = { gain: 2.6, smooth: 35, trigger: 40, relative: true, skeleton: true, sound: true, debug: false,
+                   view: store.get("settings2", {}).view || "2d", ...store.get("settings3", {}) };
+function saveSettings() { store.set("settings3", settings); }
+function applySmooth() {
+  // 0% -> cutoff 3 Hz (responsif), 100% -> 0.3 Hz (sangat halus)
+  fX.minCutoff = fY.minCutoff = 3 * Math.pow(0.1, settings.smooth / 100);
+}
+function bindSettings() {
+  const g = $("setGain"), s = $("setSmooth"), tr = $("setTrigger");
+  g.value = settings.gain; s.value = settings.smooth; tr.value = settings.trigger;
+  const show = () => {
+    $("setGainVal").textContent = `${Number(settings.gain).toFixed(1)}x`;
+    $("setSmoothVal").textContent = `${settings.smooth}%`;
+    $("setTriggerVal").textContent = `${settings.trigger}%`;
+  };
+  g.addEventListener("input", () => { settings.gain = +g.value; show(); saveSettings(); });
+  s.addEventListener("input", () => { settings.smooth = +s.value; applySmooth(); show(); saveSettings(); });
+  tr.addEventListener("input", () => { settings.trigger = +tr.value; show(); saveSettings(); });
+  for (const [id, key] of [["setRelatif", "relative"], ["setKerangka", "skeleton"], ["setSuara", "sound"], ["setDebug", "debug"]]) {
+    const el = $(id);
+    el.checked = !!settings[key];
+    el.addEventListener("change", () => {
+      settings[key] = el.checked; saveSettings();
+      if (key === "debug") $("hudDebug").hidden = !(el.checked && cameraOn);
+      if (key === "relative") recenter();
+    });
+  }
+  show(); applySmooth();
+}
+
+// ============ STATE ============
+let ctl = store.get("ctl", "kamera");      // "kamera" | "mouse"
+let selectedMode = "latihan";
+let session = null;                       // { mode, start, end, over, cfg, level }
+let tutorial = null;                      // { i, okSince, flags }
+let duel = null;                          // { players, turn, totalTurns, pauseUntil, turnEndAt }
+let targets = [];
+
+let cameraOn = false, modelsReady = false, usedDelegate = "-";
+let poseLandmarker, handLandmarker;
+let cameraPromise = null, modelsPromise = null;
+let lastVideoTime = -1, detFrame = 0, handFrames = 0, poseFrames = 0, fpsT = performance.now();
+
+let lastPose = null, lastPoseWorld = null, lastHands = [];
+// rx/ry = mentah, fx/fy = setelah One Euro, dx/dy = posisi tampil (diinterpolasi 60 fps)
+const aim = { fx: .5, fy: .5, dx: .5, dy: .5, valid: false, armed: false, lock: null, lockT: 0, lastSeen: -1e9, pistolSince: 0, ref: null };
+const hand = { state: "none", reason: "", thumb: null, fingers: null, curled: 0, palm: null, fistSince: 0 };
+// Pemicu adaptif: membandingkan jempol dengan posisi tertingginya sendiri (bukan angka tetap),
+// jadi cocok untuk ukuran tangan dan kebiasaan tiap orang.
+const trig = { state: "ready", peak: 0, low: 0, peakAtFire: 0, progress: 0, hold: 0 };
+const posture = { state: "none", angle: null, raised: false, side: "R", downSince: 0 };
+const reload = { active: false, start: 0 };
+let lastShot = 0, flashAt = -1000, flashPos = null;
+
+const game = {};
+const misses = [];
+const pops = [];
+
+function resetGame() {
+  Object.assign(game, {
+    score: 0, shots: 0, hits: 0, tens: 0, best: 0, decSum: 0, escaped: 0, streak: 0, last: null,
+    postureOk: 0, postureKnown: 0,
+    ammo: PARAMS.MAG, seriesScore: 0, seriesShots: 0, series: []
+  });
+  misses.length = 0; pops.length = 0;
+  reload.active = false;
+  buildAmmo();
+}
+
+// ============ SUARA (Web Audio, tanpa file) ============
+let audio, noiseBuf;
+function initAudio() {
+  if (!audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const len = Math.floor(audio.sampleRate * 0.5);
+    noiseBuf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+function noise(t, dur, freq, type, vol) {
+  const s = audio.createBufferSource(); s.buffer = noiseBuf;
+  const f = audio.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f).connect(g).connect(audio.destination);
+  s.start(t); s.stop(t + dur + 0.02);
+}
+function tone(t, f0, f1, dur, vol, type = "sine") {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const canPlay = () => audio && settings.sound;
+const sfx = {
+  shot()   { if (!canPlay()) return; const t = audio.currentTime; noise(t, 0.16, 2600, "lowpass", 0.55); tone(t, 170, 45, 0.11, 0.35); },
+  dry()    { if (!canPlay()) return; const t = audio.currentTime; noise(t, 0.03, 3500, "highpass", 0.3); },
+  reload() { if (!canPlay()) return; const t = audio.currentTime; noise(t, 0.05, 1800, "bandpass", 0.5); noise(t + 0.45, 0.06, 1100, "bandpass", 0.6); tone(t + 0.45, 320, 200, 0.05, 0.08, "square"); },
+  ten()    { if (!canPlay()) return; const t = audio.currentTime; tone(t, 880, 880, 0.12, 0.14); tone(t + 0.1, 1320, 1320, 0.22, 0.14); },
+  step()   { if (!canPlay()) return; const t = audio.currentTime; tone(t, 660, 990, 0.16, 0.12); },
+  badge()  { if (!canPlay()) return; const t = audio.currentTime; [660, 830, 990, 1320].forEach((f, i) => tone(t + i * 0.08, f, f, 0.18, 0.1)); },
+  end()    { if (!canPlay()) return; const t = audio.currentTime; tone(t, 520, 520, 0.15, 0.14); tone(t + 0.16, 390, 390, 0.3, 0.14); }
+};
+
+// ============ KAMERA DAN MODEL ============
+function fitStage(w, h) {
+  canvas.height = 720;
+  canvas.width = Math.round(720 * w / h);
+  $("stage").style.setProperty("--ar", (w / h).toFixed(4));
+}
+
+function startCamera() {
+  return cameraPromise ||= (async () => {
+    setStatus("stKamera", "wait", "meminta izin kamera...");
+    try {
+      // 960x540 cukup untuk MediaPipe (input model hanya ~256 px) dan jauh lebih ringan dari 1280x720
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: "user" },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+    } catch (e) {
+      cameraPromise = null;
+      throw e;
+    }
+    fitStage(video.videoWidth, video.videoHeight);
+    cameraOn = true;
+    updateStageClasses();
+    $("fps").hidden = false;
+    $("hudDebug").hidden = !settings.debug;
+    setStatus("stKamera", "ok", `aktif (${video.videoWidth}x${video.videoHeight})`);
+  })();
+}
+
+// Unduh file model sendiri supaya penyebab gagal (404, file rusak, jaringan) kelihatan jelas.
+async function loadBuffer(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`file tidak ditemukan (HTTP ${res.status})`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  if (buf.length < 1000000) throw new Error(`ukuran file hanya ${buf.length} byte, unduhan rusak`);
+  return buf;
+}
+
+async function makeLandmarker(Cls, fileset, modelPaths, extra) {
+  const errors = [];
+  for (const modelPath of modelPaths) {
+    let buffer;
+    try { buffer = await loadBuffer(modelPath); }
+    catch (e) { errors.push(`${modelPath}: ${e.message || e}`); continue; }
+    for (const delegate of ["GPU", "CPU"]) {
+      try {
+        const lm = await Cls.createFromOptions(fileset, {
+          baseOptions: { modelAssetBuffer: buffer, delegate },
+          runningMode: "VIDEO",
+          ...extra
+        });
+        usedDelegate = delegate;
+        return lm;
+      } catch (e) {
+        errors.push(`${modelPath} (${delegate}): ${e.message || e}`);
+        console.warn(`Gagal memulai ${modelPath} (${delegate})`, e);
+      }
+    }
+  }
+  throw new Error("Model gagal dimuat.\n" + errors.join("\n"));
+}
+
+function loadModels() {
+  return modelsPromise ||= (async () => {
+    setStatus("stModel", "wait", `memuat MediaPipe ${MP_VERSION}...`);
+    try {
+      const mp = await import(`${MP_BASE}/vision_bundle.mjs`);
+      ({ PoseLandmarker, HandLandmarker, FilesetResolver } = mp);
+      const fileset = await FilesetResolver.forVisionTasks(WASM);
+      handLandmarker = await makeLandmarker(HandLandmarker, fileset, HAND_MODEL, {
+        numHands: 1,
+        // ambang sedikit diturunkan supaya tangan tidak mudah "hilang" saat cahaya kurang
+        minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4
+      });
+      poseLandmarker = await makeLandmarker(PoseLandmarker, fileset, POSE_MODEL, { numPoses: 1 });
+    } catch (e) {
+      modelsPromise = null;
+      setStatus("stModel", "bad", "gagal dimuat");
+      throw e;
+    }
+    modelsReady = true;
+    setStatus("stModel", "ok", `siap (MediaPipe ${MP_VERSION}, ${usedDelegate})`);
+  })();
+}
+
+async function ensureCamera() {
+  if (cameraOn && modelsReady) return;
+  if (location.protocol === "file:") {
+    throw new Error("Buka lewat Live Server di VS Code (klik kanan index.html > Open with Live Server), bukan dengan klik dua kali file.");
+  }
+  showPlaceholder("Menyalakan kamera dan memuat model MediaPipe...\nPertama kali bisa 10 sampai 20 detik.");
+  await Promise.all([startCamera(), loadModels()]);
+}
+
+function handleCamError(err) {
+  console.error(err);
+  let msg = err.message || "Terjadi kesalahan. Buka Console (F12) untuk melihat detailnya.";
+  if (err.name === "NotAllowedError") {
+    setStatus("stKamera", "bad", "izin kamera ditolak");
+    msg = "Izin kamera ditolak. Klik ikon kamera di address bar, pilih Izinkan, lalu coba lagi.";
+  } else if (err.name === "NotFoundError") {
+    setStatus("stKamera", "bad", "kamera tidak ditemukan");
+    msg = "Kamera tidak ditemukan. Pastikan webcam terpasang.";
+  } else if (err.name === "NotReadableError") {
+    setStatus("stKamera", "bad", "kamera sedang dipakai");
+    msg = "Kamera sedang dipakai aplikasi lain (Zoom, Meet, OBS). Tutup dulu lalu coba lagi.";
+  }
+  showError(msg);
+  showPlaceholder(msg + "\n\nAtau pilih Kontrol: Mouse / sentuh.");
+}
+
+// ============ GEOMETRI ============
+const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function palmCenter(h) {
+  const ids = [0, 5, 9, 13, 17];
+  let x = 0, y = 0;
+  for (const i of ids) { x += h[i].x; y += h[i].y; }
+  return { x: x / ids.length, y: y / ids.length };
+}
+// Kelurusan jari (0..1) = jarak pangkal->ujung dibagi panjang total 3 ruas jari.
+// Jari lurus ~0.95+, jari menekuk/mengepal ~0.3-0.6. Tidak bergantung arah tangan atau jarak ke kamera,
+// karena memakai worldLandmarks (koordinat 3D dalam meter).
+function straightness(w, a, b, c, d) {
+  const seg = d3(w[a], w[b]) + d3(w[b], w[c]) + d3(w[c], w[d]);
+  return d3(w[a], w[d]) / seg;
+}
+function fingerState(w) {
+  return {
+    index: straightness(w, 5, 6, 7, 8),
+    middle: straightness(w, 9, 10, 11, 12),
+    ring: straightness(w, 13, 14, 15, 16),
+    pinky: straightness(w, 17, 18, 19, 20)
+  };
+}
+// Nilai jempol: jarak ujung jempol (4) ke ruas tengah telunjuk (6) atau jari tengah (10),
+// dibagi panjang telapak. Jempol tegak = besar, jempol ditekan ke samping jari = kecil.
+function thumbMetric(w) {
+  return Math.min(d3(w[4], w[6]), d3(w[4], w[10])) / d3(w[0], w[9]);
+}
+
+function elbowAngle(world, s, e, wr) {
+  const a = { x: world[s].x - world[e].x, y: world[s].y - world[e].y, z: world[s].z - world[e].z };
+  const b = { x: world[wr].x - world[e].x, y: world[wr].y - world[e].y, z: world[wr].z - world[e].z };
+  const dot = a.x * b.x + a.y * b.y + a.z * b.z;
+  const cos = dot / (Math.hypot(a.x, a.y, a.z) * Math.hypot(b.x, b.y, b.z));
+  return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+}
+
+// ============ TITIK BIDIK ============
+// Mode relatif (bawaan): posisi tangan saat pertama kali membentuk pistol = tengah layar.
+// Jadi tangan tidak perlu diletakkan di tengah gambar kamera (di depan wajah) untuk kena sasaran.
+function recenter() { aim.ref = null; }
+function updateAim(h, now) {
+  const tip = h[8], base = h[5];
+  const px = 1 - (tip.x + (tip.x - base.x) * PARAMS.AIM_EXTEND);   // cermin, agar sama dengan video
+  const py = tip.y + (tip.y - base.y) * PARAMS.AIM_EXTEND;
+  const g = settings.gain;
+  let x, y;
+  if (settings.relative) {
+    if (!aim.ref) { aim.ref = { x: px, y: py }; fX.reset(); fY.reset(); }
+    x = 0.5 + (px - aim.ref.x) * g;
+    y = 0.5 + (py - aim.ref.y) * g;
+    // Mentok di tepi layar -> titik acuan ikut bergeser (seperti mengangkat mouse)
+    if (x < 0) { aim.ref.x += x / g; x = 0; }
+    if (x > 1) { aim.ref.x += (x - 1) / g; x = 1; }
+    if (y < 0) { aim.ref.y += y / g; y = 0; }
+    if (y > 1) { aim.ref.y += (y - 1) / g; y = 1; }
+  } else {
+    x = Math.max(0, Math.min(1, 0.5 + (px - 0.5) * g));
+    y = Math.max(0, Math.min(1, 0.5 + (py - 0.5) * g));
+  }
+  aim.fx = fX.filter(x, now / 1000);
+  aim.fy = fY.filter(y, now / 1000);
+}
+
+// ============ DETEKSI (kamera) ============
+function detect(now) {
+  const handRes = handLandmarker.detectForVideo(video, now);
+  handFrames++;
+  lastHands = handRes.landmarks;
+  analyseHands(handRes, now);
+
+  // Pose cukup untuk cek postur, jadi dijalankan lebih jarang -> FPS tangan naik.
+  if (detFrame++ % PARAMS.POSE_EVERY === 0) {
+    const poseRes = poseLandmarker.detectForVideo(video, now);
+    poseFrames++;
+    lastPose = poseRes.landmarks[0] || null;
+    lastPoseWorld = poseRes.worldLandmarks[0] || null;
+    analysePose(now);
+  }
+
+  if (settings.debug) {
+    const f = hand.fingers;
+    const fz = f ? `telunjuk ${f.index.toFixed(2)} (lurus>${PARAMS.STRAIGHT_T}) · tertekuk ${hand.curled}/3` : "tangan -";
+    const th = hand.thumb == null ? "jempol -"
+      : `jempol ${hand.thumb.toFixed(2)} / puncak ${trig.peak.toFixed(2)} · tembak di ${(trig.peak * (1 - settings.trigger / 100)).toFixed(2)}`;
+    const ang = posture.angle == null ? "-" : Math.round(posture.angle) + "°";
+    setText("hudDebug", `${fz} · ${th} · siku ${ang} · ${usedDelegate}`);
+  }
+}
+
+function lostHand(now) {
+  if (now - aim.lastSeen > PARAMS.PISTOL_GRACE) {
+    aim.valid = false; aim.armed = false;
+    trig.state = "ready"; trig.peak = 0; trig.progress = 0;
+  }
+  if (settings.relative && now - aim.lastSeen > PARAMS.RECENTER_AFTER) aim.ref = null;
+}
+
+function analyseHands(res, now) {
+  if (!res.worldLandmarks.length) {
+    hand.state = "none"; hand.thumb = null; hand.fingers = null; hand.fistSince = 0;
+    lostHand(now);
+    setStatus("stGestur", "bad", "angkat tangan ke depan kamera");
+    return;
+  }
+  const w = res.worldLandmarks[0], h = res.landmarks[0];
+  const f = fingerState(w);
+  const curled = [f.middle, f.ring, f.pinky].filter((v) => v < PARAMS.CURL_T).length;
+  const isPistol = f.index > PARAMS.STRAIGHT_T && curled >= 2;
+  const isFist = f.index < PARAMS.CURL_T && curled >= 2;
+  hand.fingers = f; hand.curled = curled;
+  hand.thumb = thumbMetric(w);
+
+  // Kepalan tangan ditahan sebentar = isi ulang
+  if (isFist) {
+    hand.fistSince ||= now;
+    if (now - hand.fistSince >= PARAMS.FIST_HOLD) requestReload();
+  } else hand.fistSince = 0;
+
+  if (isPistol) {
+    if (now - aim.lastSeen > PARAMS.PISTOL_GRACE) aim.pistolSince = now;   // gestur pistol baru dimulai
+    if (settings.relative && now - aim.lastSeen > PARAMS.RECENTER_AFTER) aim.ref = null;
+    aim.lastSeen = now;
+    hand.state = "pistol";
+    hand.palm = palmCenter(h);
+    updateAim(h, now);
+    aim.valid = true;
+  } else if (!isFist && now - aim.lastSeen <= PARAMS.PISTOL_GRACE) {
+    // Gestur pistol hilang sesaat (sering terjadi saat jempol ditekan): pemicu tetap dibaca,
+    // tapi hanya kalau telunjuk masih cukup lurus. Tangan yang sedang berubah bentuk tidak boleh menembak.
+    hand.state = "pistol";
+    if (f.index < PARAMS.CURL_T) {
+      setStatus("stGestur", "wait", "telunjuk menekuk, pemicu ditahan");
+      return;
+    }
+  } else {
+    lostHand(now);
+    hand.state = isFist ? "kepal" : "lain";
+    hand.reason = f.index <= PARAMS.STRAIGHT_T ? "luruskan telunjuk" : "tekuk jari tengah, manis, dan kelingking";
+    if (isFist) setStatus("stGestur", "wait", "tangan mengepal (isi ulang)");
+    else setStatus("stGestur", "bad", `belum pistol: ${hand.reason}`);
+    return;
+  }
+
+  updateTrigger(hand.thumb, now);
+  setStatus("stGestur", "ok", aim.armed ? "pistol siap, turunkan jempol untuk menembak" : "pistol terdeteksi, angkat jempol");
+}
+
+// Pemicu adaptif dengan histeresis:
+// 1) "puncak" = posisi jempol tertinggi yang baru saja terlihat.
+// 2) Tembak saat jempol turun minimal X% (Pengaturan) dari puncak itu.
+// 3) Setelah menembak, jempol harus naik lagi dulu sebelum bisa menembak lagi.
+// Posisi bidik dikunci saat jempol mulai turun, supaya sentakan tangan tidak menggeser tembakan.
+function updateTrigger(m, now) {
+  const drop = settings.trigger / 100;
+  if (trig.state === "ready") {
+    trig.peak = Math.max(m, trig.peak - (trig.peak - m) * 0.03);   // puncak pelan-pelan menyesuaikan
+    aim.armed = trig.peak >= PARAMS.THUMB_MIN && now - aim.pistolSince >= PARAMS.ARM_DELAY;
+    trig.progress = aim.armed ? Math.max(0, Math.min(1, (trig.peak - m) / (trig.peak * drop))) : 0;
+    if (trig.progress < 0.25) { aim.lock = { x: aim.fx, y: aim.fy }; aim.lockT = now; }
+    const moving = Math.hypot(fX.dx, fY.dx) > PARAMS.MAX_AIM_SPEED;
+    if (aim.armed && !moving && trig.progress >= 1 && trig.peak - m >= PARAMS.MIN_DROP) trig.hold++;
+    else trig.hold = 0;
+    if (trig.hold >= PARAMS.CONFIRM_FRAMES) {
+      trig.hold = 0;
+      trig.state = "fired"; trig.low = m; trig.peakAtFire = trig.peak;
+      aim.armed = false; trig.progress = 0;
+      const p = aim.lock && now - aim.lockT <= PARAMS.LOCK_MAX_AGE ? aim.lock : { x: aim.fx, y: aim.fy };
+      tryFire(p.x, p.y, now);
+    }
+  } else {
+    trig.low = Math.min(trig.low, m);
+    if (m > trig.low + (trig.peakAtFire - trig.low) * PARAMS.REARM) { trig.state = "ready"; trig.peak = m; }
+  }
+}
+
+function analysePose(now) {
+  if (!lastPose || !lastPoseWorld) {
+    posture.state = "none"; posture.angle = null; posture.downSince = 0;
+    setStatus("stLengan", "bad", "badan tidak terlihat, mundur sedikit");
+    return;
+  }
+  // Lengan penembak = lengan yang pergelangannya paling dekat ke telapak tangan pistol
+  if (hand.state === "pistol" && hand.palm) {
+    posture.side = d2(hand.palm, lastPose[16]) < d2(hand.palm, lastPose[15]) ? "R" : "L";
+  }
+  const [s, e, wr] = posture.side === "R" ? [12, 14, 16] : [11, 13, 15];
+  const vis = Math.min(lastPose[s].visibility ?? 1, lastPose[e].visibility ?? 1, lastPose[wr].visibility ?? 1);
+  if (vis < 0.5) {
+    posture.state = "none"; posture.angle = null; posture.downSince = 0;
+    setStatus("stLengan", "bad", "lengan tidak terlihat jelas");
+    return;
+  }
+  const ang = elbowAngle(lastPoseWorld, s, e, wr);
+  const raised = lastPose[wr].y < lastPose[s].y + 0.2;                        // pergelangan kira-kira setinggi bahu
+  const down = lastPose[wr].y > lastPose[e].y + 0.03 && lastPose[e].y > lastPose[s].y; // lengan menggantung
+  posture.angle = ang; posture.raised = raised;
+  posture.state = down ? "down" : ang >= PARAMS.ELBOW_OK && raised ? "ok" : "bent";
+
+  if (down) {
+    posture.downSince ||= now;
+    if (now - posture.downSince >= PARAMS.ARMDOWN_HOLD) requestReload();
+  } else posture.downSince = 0;
+
+  const deg = `${Math.round(ang)}°`;
+  if (posture.state === "ok") setStatus("stLengan", "ok", `lurus setinggi bahu (${deg})`);
+  else if (posture.state === "down") setStatus("stLengan", "wait", "lengan turun (isi ulang)");
+  else if (!raised) setStatus("stLengan", "wait", `angkat lengan setinggi bahu (${deg})`);
+  else setStatus("stLengan", "wait", `masih menekuk (${deg}), luruskan lengan`);
+}
+
+// ============ SASARAN ============
+// Latihan, Tutorial, Berdua: satu papan tetap di tengah (seperti lapangan tembak air pistol).
+function makeFixedTarget() {
+  const x = canvas.width / 2, y = canvas.height * 0.45;
+  return { cx: x, cy: y, x, y, r: canvas.height * 0.22, holes: [], locked: false, born: performance.now(), respawnAt: 0 };
+}
+// Waktu & Karier: sasaran acak sesuai konfigurasi (ukuran, gerak, muncul-hilang).
+function spawnTarget(cfg, others = [], prev = null) {
+  const W = canvas.width, H = canvas.height, now = performance.now();
+  const r = H * cfg.r;
+  const m = cfg.move;
+  const ax = m ? (m.type === "h" ? m.amp * W : m.amp * H) : 0;   // ruang gerak horizontal
+  const ay = m && m.type === "circle" ? m.amp * H : 0;          // ruang gerak vertikal
+  const minX = W * 0.08 + r + ax, maxX = W * 0.92 - r - ax;
+  const minY = H * 0.14 + r + ay, maxY = H * 0.78 - r - ay;
+  let cx, cy, tries = 0, ok;
+  do {
+    cx = minX + Math.random() * Math.max(0, maxX - minX);
+    cy = minY + Math.random() * Math.max(0, maxY - minY);
+    ok = others.every((o) => o === prev || Math.hypot(cx - o.cx, cy - o.cy) > (r + o.r) * 1.3 + ax);
+    if (prev) {
+      // Pindah ke tempat yang berbeda, tapi tidak terlalu jauh supaya masih terkejar tangan
+      const d = Math.hypot(cx - prev.cx, cy - prev.cy);
+      ok = ok && d > r * 1.8 && (tries > 20 || d < W * 0.32);
+    }
+  } while (!ok && ++tries < 30);
+  return {
+    cx, cy, x: cx, y: cy, r, holes: [], locked: false, lockedAt: 0, born: now, respawnAt: 0,
+    move: m || null, phase: Math.random() * Math.PI * 2, dir: Math.random() < 0.5 ? -1 : 1,
+    upUntil: cfg.popup ? now + cfg.popup.up : 0
+  };
+}
+function updateTargets(now) {
+  const cfg = session.cfg;
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    if (t.respawnAt) {
+      if (now >= t.respawnAt) targets[i] = spawnTarget(cfg, targets, t);
+      continue;
+    }
+    if (t.move) {
+      const el = (now - t.born) / 1000 * t.move.speed * t.dir + t.phase;
+      if (t.move.type === "h") {
+        t.x = t.cx + Math.sin(el) * t.move.amp * canvas.width;
+      } else {
+        t.x = t.cx + Math.cos(el) * t.move.amp * canvas.height;
+        t.y = t.cy + Math.sin(el) * t.move.amp * canvas.height;
+      }
+    }
+    // Sasaran muncul-hilang: tidak sempat ditembak = lolos (bukan tembakan, magasin tidak berkurang)
+    if (t.upUntil && now >= t.upUntil && !t.locked) {
+      t.locked = true; t.lockedAt = now; t.escaped = true;
+      t.respawnAt = now + Math.max(cfg.popup.down, 450);
+      game.escaped++;
+      addPop(t.x, t.y, "terlewat, pindah tempat", "info");
+      renderPanel();
+    }
+  }
+}
+// Sisa waktu tampil sasaran muncul-hilang (0..1), untuk cincin penanda di tepi papan
+function popupLeft(t, now) {
+  if (!t.upUntil || t.locked || !session.cfg?.popup) return null;
+  return Math.max(0, (t.upUntil - now) / session.cfg.popup.up);
+}
+
+function addPop(x, y, text, kind) { pops.push({ x, y, text, kind, t: performance.now() }); }
+
+function tryFire(nx, ny, now) {
+  if (!session || session.over) return;
+  if (duel && (duel.pauseUntil > now || duel.turnEndAt)) return;   // jeda antar giliran
+  if (now - lastShot < PARAMS.COOLDOWN) return;
+  const W = canvas.width, H = canvas.height;
+  const x = nx * W, y = ny * H;
+  lastShot = now;
+
+  if (reload.active) { addPop(x, y, "sedang isi ulang", "bad"); return; }
+  if (game.ammo <= 0) { sfx.dry(); addPop(x, y, "magasin kosong", "bad"); return; }
+
+  game.ammo--; game.shots++; game.seriesShots++;
+  updateAmmo();
+  sfx.shot();
+  flashAt = now; flashPos = { x, y };
+  if (tutorial) tutorial.flags.fired = true;
+  if (ctl === "kamera" && posture.state !== "none") {
+    game.postureKnown++;
+    if (posture.state === "ok") game.postureOk++;
+  }
+
+  // Cari sasaran yang terkena (ambil yang paling dekat ke pusat)
+  let hit = null, shotInfo = null;
+  for (const t of targets) {
+    if (t.locked) continue;
+    const d = Math.hypot(x - t.x, y - t.y);
+    if (d <= t.r && (!hit || d < hit.d)) hit = { t, d };
+  }
+
+  if (hit) {
+    // Skor desimal ala final ISSF: 10.9 di pusat, turun 0.1 per sepersepuluh lebar cincin.
+    const dec = Math.min(10.9, Math.floor((11 - hit.d / (hit.t.r / 10)) * 10) / 10);
+    const ring = Math.max(1, Math.min(10, Math.floor(dec)));
+    shotInfo = { ring, dec };
+    game.hits++; game.score += ring; game.seriesScore += ring; game.decSum += dec;
+    game.best = Math.max(game.best, dec);
+    game.last = `Cincin ${ring} (${dec.toFixed(1)})`;
+    if (ring === 10) { game.tens++; sfx.ten(); }
+    hit.t.holes.push({ dx: x - hit.t.x, dy: y - hit.t.y });
+    addPop(x, y, ring === 10 ? `10! (${dec.toFixed(1)})` : `+${ring}  (${dec.toFixed(1)})`, ring >= 9 ? "great" : "good");
+    if (session.cfg) {
+      // Waktu & Karier: sasaran yang kena menghilang lalu muncul di tempat lain
+      hit.t.locked = true; hit.t.lockedAt = now;
+      hit.t.respawnAt = now + (session.cfg.popup ? session.cfg.popup.down : 350);
+    }
+  } else {
+    game.last = "Meleset";
+    misses.push({ x, y, t: now });
+    addPop(x, y, "meleset", "bad");
+  }
+  recordShot(shotInfo);
+  // Berdua: seri 10 tembakan habis = giliran selesai (tanpa isi ulang)
+  if (duel && game.ammo <= 0) duel.turnEndAt = now + 1200;
+  renderPanel();
+}
+
+function requestReload() {
+  if (!session || session.over || duel || reload.active || game.ammo >= PARAMS.MAG) return;
+  reload.active = true;
+  reload.start = performance.now();
+  sfx.reload();
+}
+function finishReload() {
+  reload.active = false;
+  if (game.seriesShots > 0) {
+    game.series.push({ score: game.seriesScore, shots: game.seriesShots });
+    recordSeries(game.seriesScore, game.seriesShots);
+    // Latihan: lembar sasaran baru setiap seri, seperti atlet mengganti kertas sasaran
+    if (!session.cfg) for (const t of targets) t.holes = [];
+  }
+  game.seriesScore = 0; game.seriesShots = 0;
+  game.ammo = PARAMS.MAG;
+  updateAmmo();
+  if (tutorial) tutorial.flags.reloaded = true;
+  renderPanel();
+}
+
+// ============ TUTORIAL ============
+const TUT = [
+  { judul: "Bentuk pistol jari",
+    kamera: "Luruskan telunjuk, tegakkan jempol, tekuk tiga jari lainnya. Lingkaran bidik muncul di tengah layar, lalu ikuti gerak tanganmu.",
+    mouse: "Gerakkan mouse di atas arena. Lingkaran bidik mengikuti kursor.",
+    cek: () => aim.valid, tahan: 600 },
+  { judul: "Postur atlet", hanyaKamera: true,
+    kamera: "Angkat lengan setinggi bahu dan luruskan ke depan, seperti atlet air pistol. Pastikan bahu dan siku terlihat kamera.",
+    cek: () => posture.state === "ok", tahan: 600 },
+  { judul: "Bidik sasaran",
+    kamera: "Arahkan lingkaran bidik ke tengah papan sasaran dan tahan stabil.",
+    mouse: "Arahkan kursor ke tengah papan sasaran dan tahan sebentar.",
+    cek: () => aim.valid && targetAt(aim.dx * canvas.width, aim.dy * canvas.height), tahan: 800 },
+  { judul: "Tarik pemicu",
+    kamera: "Tekan jempol ke bawah (ke samping jari). Cincin putih di sekitar bidikan terisi; saat penuh, peluru keluar. Angkat jempol lagi untuk tembakan berikutnya.",
+    mouse: "Klik kiri (atau ketuk layar) untuk menembak.",
+    event: "fired" },
+  { judul: "Isi ulang magasin",
+    kamera: "Kepalkan seluruh tangan sebentar, atau turunkan lengan ke samping badan.",
+    mouse: "Klik kanan, tekan R, atau tombol \"Isi ulang\" di panel kiri.",
+    event: "reloaded" },
+  { judul: "Siap bertanding!", akhir: true,
+    kamera: "Dasar-dasarnya sudah kamu kuasai. Kembali ke menu lalu coba mode Latihan atau Waktu 60 detik.",
+    mouse: "Dasar-dasarnya sudah kamu kuasai. Kembali ke menu lalu coba mode Latihan atau Waktu 60 detik." }
+];
+function targetAt(x, y) { return targets.some((t) => Math.hypot(x - t.x, y - t.y) <= t.r); }
+function showTutStep() {
+  const st = TUT[tutorial.i];
+  setText("tutStep", `Langkah ${tutorial.i + 1}/${TUT.length}`);
+  setText("tutJudul", st.judul);
+  setText("tutTeks", ctl === "mouse" ? st.mouse || st.kamera : st.kamera);
+  setText("tutLewati", st.akhir ? "Kembali ke menu" : "Lewati");
+  $("tutBar").style.width = st.akhir ? "100%" : "0%";
+}
+function nextTut() {
+  tutorial.i = Math.min(TUT.length - 1, tutorial.i + 1);
+  tutorial.okSince = 0; tutorial.flags = {};
+  if (TUT[tutorial.i].akhir) unlock("tutorial");
+  showTutStep();
+}
+function updateTutorial(now) {
+  const st = TUT[tutorial.i];
+  if (st.akhir) return;
+  if (ctl === "mouse" && st.hanyaKamera) { nextTut(); return; }
+  let done = false, prog = 0;
+  if (st.event) done = !!tutorial.flags[st.event];
+  else if (st.cek()) {
+    tutorial.okSince ||= now;
+    prog = (now - tutorial.okSince) / st.tahan;
+    done = prog >= 1;
+  } else tutorial.okSince = 0;
+  $("tutBar").style.width = `${Math.min(100, prog * 100)}%`;
+  if (done) { sfx.step(); nextTut(); }
+}
+
+// ============ ALUR SESI ============
+function setView(inGame) {
+  $("viewMenu").hidden = inGame;
+  $("viewGame").hidden = !inGame;
+  $("hud").hidden = !inGame;
+}
+
+async function startSession(mode) {
+  initAudio();
+  showError("");
+  const btns = [$("btnMulai"), $("btnTutorial")];
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    if (ctl === "kamera") await ensureCamera();
+  } catch (err) {
+    handleCamError(err);
+    btns.forEach((b) => (b.disabled = false));
+    return;
+  }
+  btns.forEach((b) => (b.disabled = false));
+
+  const now = performance.now();
+  const level = mode === "karier" ? LEVELS[selectedLevel] : null;
+  const cfg = mode === "waktu" ? WAKTU_CFG : level;
+  const durasi = mode === "waktu" ? PARAMS.TIME_LIMIT : level ? level.waktu : 0;
+  session = { mode, start: now, end: durasi ? now + durasi * 1000 : 0, over: false, cfg, level, levelIdx: selectedLevel };
+  resetGame();
+  targets = [];
+  if (cfg) for (let i = 0; i < cfg.count; i++) targets.push(spawnTarget(cfg, targets));
+  else targets = [makeFixedTarget()];
+  tutorial = mode === "tutorial" ? { i: 0, okSince: 0, flags: {} } : null;
+  $("tutor").hidden = !tutorial;
+  if (tutorial) showTutStep();
+
+  const nama = $("nama").value.trim() || "Penembak";
+  duel = null;
+  if (mode === "berdua") {
+    const nama2 = $("nama2").value.trim() || "Penembak 2";
+    const mk = (n) => ({ name: n, score: 0, dec: 0, tens: 0, best: 0, shots: 0, hits: 0, series: [] });
+    duel = { players: [mk(nama === "Penembak" ? "Penembak 1" : nama), mk(nama2)], turn: 0,
+             totalTurns: Number($("giliranN").value) * 2, pauseUntil: 0, turnEndAt: 0 };
+    startTurn(now);
+  } else {
+    setText("gNama", nama);
+  }
+  $("gDuel").hidden = !duel;
+  $("btnIsi").hidden = !!duel;
+  const hud = mode === "karier" ? `Karier · Level ${selectedLevel + 1}` : MODES[mode].hud;
+  setText("gMode", hud);
+  setText("hudMode", hud);
+  $("hudPostur").hidden = ctl !== "kamera";
+  showPlaceholder("");
+  setView(true);
+  renderPanel();
+}
+
+// ============ BERDUA BERGANTIAN ============
+function currentPlayer() { return duel.players[duel.turn % 2]; }
+function startTurn(now) {
+  resetGame();                                   // statistik & magasin untuk giliran ini
+  for (const t of targets) t.holes = [];         // kertas sasaran baru
+  duel.pauseUntil = now + 3000;                  // hitung mundur 3 detik
+  duel.turnEndAt = 0;
+  recenter();
+  trig.state = "ready"; trig.peak = 0;
+  const p = currentPlayer();
+  setText("gNama", p.name);
+  setText("gilKe", `Giliran ${duel.turn + 1} dari ${duel.totalTurns}`);
+  setText("gilNama", p.name);
+  $("giliran").hidden = false;
+  sfx.step();
+}
+function endTurn(now) {
+  const p = currentPlayer();
+  p.score += game.score; p.dec += game.decSum; p.tens += game.tens;
+  p.best = Math.max(p.best, game.best); p.shots += game.shots; p.hits += game.hits;
+  p.series.push(game.score);
+  recordSeries(game.score, game.shots);
+  duel.turn++;
+  if (duel.turn >= duel.totalTurns) { duel.turnEndAt = 0; finishSession(); }
+  else startTurn(now);
+}
+function updateDuel(now) {
+  if (duel.turnEndAt && now >= duel.turnEndAt) { endTurn(now); return; }
+  const left = Math.ceil((duel.pauseUntil - now) / 1000);
+  if (left > 0) setText("gilHitung", `Angkat tanganmu, mulai dalam ${left}...`);
+  else if (!$("giliran").hidden) { $("giliran").hidden = true; sfx.step(); }
+}
+
+function stopSession() {
+  if (!session) return;
+  const duelShots = duel && (duel.players.some((p) => p.shots > 0) || game.shots > 0);
+  if (tutorial || (!duelShots && game.shots === 0)) goMenu();
+  else {
+    // Berdua dihentikan di tengah giliran: tembakan giliran itu tetap dihitung
+    if (duel && game.shots > 0) {
+      const p = currentPlayer();
+      p.score += game.score; p.dec += game.decSum; p.tens += game.tens;
+      p.best = Math.max(p.best, game.best); p.shots += game.shots; p.hits += game.hits;
+      p.series.push(game.score);
+      resetGame();
+    }
+    finishSession();
+  }
+}
+
+function finishSession() {
+  if (!session || session.over) return;
+  session.over = true;
+  reload.active = false;
+  $("giliran").hidden = true;
+  if (game.seriesShots > 0) {
+    game.series.push({ score: game.seriesScore, shots: game.seriesShots });
+    recordSeries(game.seriesScore, game.seriesShots);
+    game.seriesScore = 0; game.seriesShots = 0;
+  }
+  sfx.end();
+  if (duel) return showDuelResult();
+
+  const mode = session.mode;
+  const dur = Math.round((performance.now() - session.start) / 1000);
+  const nama = $("nama").value.trim() || "Penembak";
+  let judul = "Sesi selesai", rekorTeks = "", sub = `${nama} · ${MODES[mode].judul} · ${fmtTime(dur)}`;
+  let lanjut = false;
+
+  if (mode === "karier") {
+    const lv = session.level, idx = session.levelIdx;
+    const stars = starsFor(lv, game.score);
+    const data = karierData();
+    if (stars > (data.stars[idx] || 0)) data.stars[idx] = stars;
+    if (stars > 0) data.unlocked = Math.max(data.unlocked, Math.min(LEVELS.length, idx + 2));
+    store.set("karier", data);
+    judul = stars > 0 ? `Level ${idx + 1} berhasil!` : `Level ${idx + 1} belum berhasil`;
+    sub = `${nama} · ${lv.nama} · butuh ${lv.butuh} poin`;
+    rekorTeks = stars > 0 ? `${starText(stars)}  ${stars === 3 ? "Sempurna!" : `Bintang 3 di ${Math.ceil(lv.butuh * 1.6)} poin`}`
+      : `Kurang ${lv.butuh - game.score} poin lagi. Coba lagi!`;
+    lanjut = stars > 0 && idx + 1 < LEVELS.length;
+    if (data.unlocked >= 6) unlock("karier5");
+    if (stars > 0 && idx === LEVELS.length - 1) unlock("tamat");
+    if (Object.values(data.stars).reduce((s, v) => s + v, 0) >= LEVELS.length * 3) unlock("bintang");
+    recordSession(`Karier L${idx + 1}`, `${game.score} poin ${stars ? starText(stars) : "(gagal)"}`);
+  } else if (mode === "waktu" || mode === "latihan") {
+    // Rekor: mode Waktu = skor total, Latihan = seri 10 tembakan terbaik
+    const nilai = mode === "waktu" ? game.score
+      : Math.max(0, ...game.series.filter((s) => s.shots === PARAMS.MAG).map((s) => s.score));
+    const rekorLama = store.get("rekor." + mode, 0);
+    if (nilai > 0 && nilai > rekorLama) {
+      store.set("rekor." + mode, nilai);
+      rekorTeks = mode === "waktu" ? "Rekor baru!" : `Rekor seri baru: ${nilai}/100`;
+    } else if (rekorLama > 0) {
+      rekorTeks = mode === "waktu" ? `Rekor: ${rekorLama} poin` : `Rekor seri: ${rekorLama}/100`;
+    }
+    if (mode === "waktu") judul = "Waktu habis!";
+    if (mode === "waktu" && game.score >= 100) unlock("waktu100");
+    recordSession(MODES[mode].hud, `${game.score} poin`);
+  }
+
+  setText("hJudul", judul);
+  setText("hSub", sub);
+  setText("hSkor", String(game.score));
+  setText("hRekor", rekorTeks);
+  setText("hBadge", session.newBadges?.length ? `Pencapaian baru: ${session.newBadges.join(", ")}` : "");
+  const rows = [
+    ["Tembakan", game.shots],
+    ["Akurasi", game.shots ? Math.round(game.hits / game.shots * 100) + "%" : "-"],
+    ["Rata-rata", game.shots ? (game.score / game.shots).toFixed(1) : "-"],
+    ["Terbaik", game.best ? game.best.toFixed(1) : "-"],
+    ["Jumlah 10", game.tens],
+    session.cfg?.popup ? ["Sasaran lolos", game.escaped]
+      : ["Postur benar", game.postureKnown ? Math.round(game.postureOk / game.postureKnown * 100) + "%" : "-"]
+  ];
+  $("hGrid").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  setText("hLagi", mode === "karier" ? "Ulangi level" : "Main lagi");
+  $("hLanjut").hidden = !lanjut;
+  $("hBtns").classList.toggle("dua", !lanjut);
+  $("hasil").showModal();
+}
+
+function showDuelResult() {
+  const [a, b] = duel.players;
+  // Pemenang: skor cincin tertinggi; kalau sama, total nilai desimal (seperti final ISSF)
+  let win = a.score !== b.score ? (a.score > b.score ? a : b)
+    : Math.abs(a.dec - b.dec) > 1e-6 ? (a.dec > b.dec ? a : b) : null;
+  setText("hJudul", win ? `${win.name} menang!` : "Seri!");
+  const tie = win && a.score === b.score ? " (ditentukan nilai desimal)" : "";
+  setText("hSub", `Berdua · ${duel.totalTurns / 2} seri per penembak${tie}`);
+  setText("hSkor", win ? String(win.score) : String(a.score));
+  setText("hRekor", `${a.name} ${a.score} : ${b.score} ${b.name}`);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const card = (p) => `<div><dt>${esc(p.name)}${p === win ? " 🏆" : ""}</dt><dd>${p.score} <small style="color:var(--muted);font-weight:400">(${p.dec.toFixed(1)})</small></dd>`
+    + `<dt>Seri: ${p.series.join(" · ") || "-"}</dt><dt>Jumlah 10: ${p.tens} · Terbaik: ${p.best ? p.best.toFixed(1) : "-"}</dt></div>`;
+  $("hGrid").innerHTML = card(a) + card(b);
+  unlock("duel");
+  const totShots = a.shots + b.shots, totHits = a.hits + b.hits;
+  recordSession("Berdua", `${a.score} : ${b.score}`, { tembak: totShots, akurasi: totShots ? Math.round(totHits / totShots * 100) : 0 });
+  setText("hBadge", session.newBadges?.length ? `Pencapaian baru: ${session.newBadges.join(", ")}` : "");
+  setText("hLagi", "Main lagi");
+  $("hLanjut").hidden = true;
+  $("hBtns").classList.add("dua");
+  $("hasil").showModal();
+}
+
+function goMenu() {
+  if ($("hasil").open) $("hasil").close();
+  session = null; tutorial = null; duel = null; targets = [];
+  reload.active = false;
+  setView(false);
+  $("tutor").hidden = true;
+  $("giliran").hidden = true;
+  updateModeCard();
+  renderStats();
+  showPlaceholder(cameraOn && ctl === "kamera" ? "" :
+    'Pilih mode di panel kiri lalu tekan "Mulai".\nBelum punya kamera? Pilih Kontrol: Mouse / sentuh.');
+}
+
+// ============ PANEL & HUD ============
+function fmtTime(sec) { sec = Math.max(0, sec); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+
+function renderPanel() {
+  setText("gSkor", String(game.score));
+  setText("hudScore", `${game.score} poin`);
+  setText("gTembak", String(game.shots));
+  setText("gKena", String(game.hits));
+  setText("gAkurasi", game.shots ? `${Math.round(game.hits / game.shots * 100)}%` : "-");
+  setText("gRata", game.shots ? (game.score / game.shots).toFixed(1) : "-");
+  setText("gTerbaik", game.best ? game.best.toFixed(1) : "-");
+  setText("gTerakhir", game.last || "-");
+  setText("gPostur", game.postureKnown ? `${Math.round(game.postureOk / game.postureKnown * 100)}%` : "-");
+  const seri = game.series.map((s, i) => `<span>Seri ${i + 1}: ${s.score}</span>`);
+  if (game.seriesShots > 0) seri.push(`<span>Seri ${game.series.length + 1}: ${game.seriesScore} (${game.seriesShots}/${PARAMS.MAG})</span>`);
+  const html = seri.join("");
+  if ($("gSeri").innerHTML !== html) $("gSeri").innerHTML = html;
+
+  // Skor yang tampil di atas arena
+  const lv = session?.level;
+  setText("hudScore", lv ? `${game.score} / ${lv.butuh} poin` : `${game.score} poin`);
+
+  // Papan skor berdua
+  if (duel) {
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const cur = duel.turn % 2;
+    const board = duel.players.map((p, i) => {
+      const live = i === cur && !session.over ? game.score : 0;
+      const seriTxt = [...p.series, ...(i === cur && game.shots ? [`${game.score}…`] : [])].join(" · ") || "belum menembak";
+      return `<div class="pl${i === cur ? " aktif" : ""}"><b>${esc(p.name)}</b><strong>${p.score + live}</strong><small>Seri: ${seriTxt}</small></div>`;
+    }).join("");
+    if ($("gDuel").innerHTML !== board) $("gDuel").innerHTML = board;
+    setText("hudScore", duel.players.map((p, i) => p.score + (i === cur ? game.score : 0)).join(" : "));
+  }
+}
+
+function buildAmmo() {
+  const box = $("hudAmmo");
+  box.innerHTML = "<i></i>".repeat(PARAMS.MAG);
+  updateAmmo();
+}
+function updateAmmo() {
+  [...$("hudAmmo").children].forEach((el, i) => el.classList.toggle("kosong", i >= game.ammo));
+}
+
+function renderHud(now) {
+  // Timer
+  if (session.end) {
+    const left = Math.ceil((session.end - now) / 1000);
+    setText("hudTimer", fmtTime(left));
+    $("hudTimer").classList.toggle("warn", left <= 10);
+  } else {
+    setText("hudTimer", fmtTime(Math.floor((now - session.start) / 1000)));
+    $("hudTimer").classList.remove("warn");
+  }
+
+  // Isi ulang
+  $("hudAmmo").hidden = reload.active;
+  $("hudReload").hidden = !reload.active;
+  if (reload.active) $("hudReloadBar").style.width = `${Math.min(100, (now - reload.start) / PARAMS.RELOAD_TIME * 100)}%`;
+
+  // Petunjuk di tengah bawah
+  let hint = "", warn = false;
+  const jeda = duel && (duel.pauseUntil > now || duel.turnEndAt);
+  if (jeda) {
+    hint = duel.turnEndAt ? "Seri selesai! Bergantian..." : "";
+  } else if (!reload.active && game.ammo <= 0) {
+    hint = ctl === "kamera" ? "Magasin kosong: kepalkan tangan atau turunkan lengan" : "Magasin kosong: klik kanan atau tekan R";
+    warn = true;
+  } else if (ctl === "kamera" && !aim.valid && !tutorial) {
+    hint = hand.state === "lain" ? `Hampir! ${hand.reason[0].toUpperCase()}${hand.reason.slice(1)}`
+      : hand.state === "kepal" ? "Tangan mengepal" : "Bentuk pistol jari di depan kamera";
+  }
+  $("hudHint").hidden = !hint;
+  setText("hudHint", hint);
+  $("hudHint").classList.toggle("warn", warn);
+
+  // Postur
+  if (ctl === "kamera") {
+    const p = $("hudPostur");
+    const deg = posture.angle == null ? "" : ` · ${Math.round(posture.angle)}°`;
+    const txt = posture.state === "ok" ? `Postur lurus${deg}`
+      : posture.state === "down" ? "Lengan turun"
+      : posture.state === "bent" ? (posture.raised ? `Luruskan lengan${deg}` : `Angkat lengan setinggi bahu${deg}`)
+      : "Badan tidak terlihat";
+    setText("hudPostur", txt);
+    if (p.dataset.state !== posture.state) p.dataset.state = posture.state;
+  }
+}
+
+function updateModeCard() {
+  const m = MODES[selectedMode];
+  $("karierBox").hidden = selectedMode !== "karier";
+  $("berduaBox").hidden = selectedMode !== "berdua";
+  if (selectedMode === "karier") {
+    const data = karierData();
+    if (selectedLevel >= data.unlocked) selectedLevel = data.unlocked - 1;
+    const lv = LEVELS[selectedLevel];
+    setText("mcJudul", `Level ${selectedLevel + 1}: ${lv.nama}`);
+    const st = data.stars[selectedLevel] || 0;
+    setText("mcDesk", `${lv.desk} Kumpulkan ${lv.butuh} poin dalam ${lv.waktu} detik.${st ? ` Terbaik: ${starText(st)}` : ""}`);
+    const html = LEVELS.map((l, i) => {
+      const locked = i >= data.unlocked;
+      const s = data.stars[i] || 0;
+      return `<button type="button" class="lvl" data-lvl="${i}" aria-pressed="${i === selectedLevel}" ${locked ? "disabled" : ""}`
+        + ` title="${l.nama}">${i + 1}<small>${locked ? "terkunci" : starText(s)}</small></button>`;
+    }).join("");
+    if ($("karierBox").innerHTML !== html) $("karierBox").innerHTML = html;
+    return;
+  }
+  setText("mcJudul", m.judul);
+  const rek = store.get("rekor." + selectedMode, 0);
+  const rekTeks = !rek || selectedMode === "berdua" ? "" : selectedMode === "waktu" ? ` Rekor: ${rek} poin.` : ` Rekor seri: ${rek}/100.`;
+  setText("mcDesk", m.desk + rekTeks);
+}
+
+// ============ GAMBAR ============
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  if (c.roundRect) { c.roundRect(x, y, w, h, r); return; }
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+// Muka papan sasaran air pistol 10 m (pusat di 0,0): cincin 1-6 putih, 7-10 hitam, plus inner ten.
+// Dipakai untuk kanvas 2D dan sebagai tekstur papan di tampilan 3D.
+function drawFace(c, R, shadow) {
+  const card = R * 1.16;
+  if (shadow) { c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 18; c.shadowOffsetY = 6; }
+  c.fillStyle = "#efe8d4";
+  roundRectPath(c, -card, -card, card * 2, card * 2, R * 0.06);
+  c.fill();
+  c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
+
+  const lw = Math.max(1, R * 0.008);
+  for (let i = 1; i <= 10; i++) {
+    const rr = R * (11 - i) / 10;
+    c.beginPath(); c.arc(0, 0, rr, 0, Math.PI * 2);
+    c.fillStyle = i >= 7 ? "#17191b" : "#f8f4e8";
+    c.fill();
+    c.lineWidth = lw;
+    c.strokeStyle = i >= 7 ? "rgba(248,244,232,.85)" : "rgba(23,25,27,.85)";
+    c.stroke();
+  }
+  c.beginPath(); c.arc(0, 0, R * 0.05, 0, Math.PI * 2);
+  c.strokeStyle = "rgba(248,244,232,.85)"; c.stroke();
+
+  c.font = `700 ${Math.max(9, R * 0.065)}px 'Familjen Grotesk', sans-serif`;
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (let i = 1; i <= 8; i++) {
+    const rr = R * (10.5 - i) / 10;
+    c.fillStyle = i >= 7 ? "#f8f4e8" : "#17191b";
+    c.fillText(String(i), -rr, 0); c.fillText(String(i), rr, 0);
+    c.fillText(String(i), 0, -rr); c.fillText(String(i), 0, rr);
+  }
+}
+
+// Skala animasi papan: membesar saat muncul, mengecil saat kena. 0 = tidak tampil.
+// Sasaran yang lolos (waktu habis) tidak mengecil, tapi memudar, supaya tidak terlihat seperti tertembak.
+function targetScale(t, now) {
+  if (t.locked && t.lockedAt) {
+    const q = 1 - (now - t.lockedAt) / (t.escaped ? 450 : 220);
+    if (q <= 0) return 0;
+    return t.escaped ? 1 : q;
+  }
+  const p = Math.min(1, (now - t.born) / 220);
+  return 1 - Math.pow(1 - p, 3);
+}
+function targetAlpha(t, now) {
+  if (t.escaped && t.lockedAt) return Math.max(0, 1 - (now - t.lockedAt) / 450);
+  return t.locked && !t.lockedAt ? 0.6 : 1;
+}
+
+// overlayOnly = true di tampilan 3D: papan digambar Three.js, kanvas 2D hanya lubang peluru & penanda waktu.
+function drawTarget(t, now, overlayOnly = false) {
+  const sc = targetScale(t, now);
+  if (sc <= 0) return;
+  const R = t.r, card = R * 1.16;
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.scale(sc, sc);
+  ctx.globalAlpha = targetAlpha(t, now);
+  if (!overlayOnly) drawFace(ctx, R, true);
+
+  // Lubang peluru
+  const hr = Math.max(3.5, R * 0.035);
+  t.holes.forEach((h, i) => {
+    ctx.beginPath(); ctx.arc(h.dx, h.dy, hr, 0, Math.PI * 2);
+    ctx.fillStyle = "#3a3f42"; ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = i === t.holes.length - 1 ? "#d7ef3b" : "rgba(255,255,255,.85)";
+    ctx.stroke();
+  });
+  // Penanda sisa waktu sasaran muncul-hilang (garis di tepi kartu)
+  const left = popupLeft(t, now);
+  if (left !== null) {
+    ctx.lineWidth = Math.max(3, R * 0.04);
+    ctx.strokeStyle = left < 0.3 ? "#ff7a6b" : "#d7ef3b";
+    ctx.beginPath();
+    ctx.arc(0, 0, card * 1.08, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSkeleton() {
+  const W = canvas.width, H = canvas.height;
+  const mx = (x) => (1 - x) * W;
+  if (lastPose) {
+    const links = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(233,239,230,.55)";
+    for (const [a, b] of links) {
+      ctx.beginPath();
+      ctx.moveTo(mx(lastPose[a].x), lastPose[a].y * H);
+      ctx.lineTo(mx(lastPose[b].x), lastPose[b].y * H);
+      ctx.stroke();
+    }
+    // Lengan penembak disorot sesuai status postur
+    const arm = posture.side === "R" ? [12, 14, 16] : [11, 13, 15];
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = posture.state === "ok" ? "rgba(95,214,138,.9)" : "rgba(215,239,59,.8)";
+    ctx.beginPath();
+    ctx.moveTo(mx(lastPose[arm[0]].x), lastPose[arm[0]].y * H);
+    ctx.lineTo(mx(lastPose[arm[1]].x), lastPose[arm[1]].y * H);
+    ctx.lineTo(mx(lastPose[arm[2]].x), lastPose[arm[2]].y * H);
+    ctx.stroke();
+    ctx.fillStyle = "#c8643c";
+    for (const i of [0, 11, 12, 13, 14, 15, 16]) {
+      ctx.beginPath(); ctx.arc(mx(lastPose[i].x), lastPose[i].y * H, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (!HandLandmarker) return;
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(233,239,230,.6)";
+  for (const h of lastHands) {
+    for (const { start, end } of HandLandmarker.HAND_CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(mx(h[start].x), h[start].y * H);
+      ctx.lineTo(mx(h[end].x), h[end].y * H);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#d7ef3b";
+    for (const i of [4, 8]) { ctx.beginPath(); ctx.arc(mx(h[i].x), h[i].y * H, 5, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+
+function drawCrosshair(now) {
+  if (!aim.valid) return;
+  const H = canvas.height;
+  const rec = Math.max(0, 1 - (now - flashAt) / 200);
+  const x = aim.dx * canvas.width, y = aim.dy * H - rec * H * 0.015;
+  const color = reload.active ? "#93a99d" : ctl === "mouse" || aim.armed ? "#d7ef3b" : "#c8643c";
+  const r = H * 0.028 + rec * H * 0.014;
+  ctx.lineWidth = 3; ctx.strokeStyle = color;
+  ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - r - 10, y); ctx.lineTo(x - 5, y);
+  ctx.moveTo(x + 5, y); ctx.lineTo(x + r + 10, y);
+  ctx.moveTo(x, y - r - 10); ctx.lineTo(x, y - 5);
+  ctx.moveTo(x, y + 5); ctx.lineTo(x, y + r + 10);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  // Cincin pemicu: makin penuh = jempol makin dekat ke titik tembak
+  if (ctl === "kamera" && aim.armed && trig.progress > 0.02) {
+    ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + trig.progress * Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+}
+
+function drawEffects(now) {
+  for (let i = misses.length - 1; i >= 0; i--) {
+    const m = misses[i], age = now - m.t;
+    if (age > 1500) { misses.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - age / 1500;
+    ctx.fillStyle = "#93a99d";
+    ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // Kilatan kecil di titik tembak
+  const fa = now - flashAt;
+  if (flashPos && fa < 120) {
+    const k = 1 - fa / 120;
+    ctx.strokeStyle = `rgba(255,236,170,${k})`; ctx.lineWidth = 3;
+    for (let a = 0; a < 8; a++) {
+      const ang = a * Math.PI / 4, r1 = 10, r2 = 10 + 22 * (1 - k * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(flashPos.x + Math.cos(ang) * r1, flashPos.y + Math.sin(ang) * r1);
+      ctx.lineTo(flashPos.x + Math.cos(ang) * r2, flashPos.y + Math.sin(ang) * r2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = `rgba(255,255,255,${k * 0.12})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.font = "700 30px 'Familjen Grotesk', sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], age = now - p.t;
+    if (age > 1000) { pops.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - age / 1000;
+    ctx.fillStyle = p.kind === "great" ? "#ffffff" : p.kind === "good" ? "#d7ef3b" : p.kind === "info" ? "#e9efe6" : "#ff7a6b";
+    ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 8;
+    ctx.fillText(p.text, p.x, p.y - 34 - age * 0.04);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+}
+
+function render(now) {
+  const v3 = use3D();
+  if (v3) render3D(now);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (session) for (const t of targets) drawTarget(t, now, v3);
+  if (!v3 && ctl === "kamera" && cameraOn && settings.skeleton) drawSkeleton();
+  if (session) drawEffects(now);
+  if (session || ctl === "kamera") drawCrosshair(now);
+}
+
+// ============ TAMPILAN 3D (bonus) ============
+// Three.js hanya dimuat kalau tampilan 3D dipilih. Logika game tetap 2D:
+// papan 3D diletakkan pada bidang sejajar layar sejauh D meter, sehingga proyeksinya
+// tepat sama dengan posisi & ukuran sasaran 2D (hit test, lubang peluru, bidikan tetap akurat).
+const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const V3 = { ready: false, loading: null, T: null, renderer: null, scene: null, gunScene: null, cam: null,
+             boards: [], gun: null, flash: null, flashLight: null, faceTex: null, w: 0, h: 0,
+             D: 8, FOV: 45, CAM_H: 2.2 };
+const use3D = () => settings.view === "3d" && V3.ready;
+
+function ensure3D() {
+  return V3.loading ||= (async () => {
+    const T = await import(THREE_URL);
+    V3.T = T;
+    build3D(T);
+    V3.ready = true;
+  })().catch((e) => { V3.loading = null; throw e; });
+}
+
+function canvasTex(T, w, h, draw, repeat) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  if (repeat) { tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(repeat, repeat); }
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function build3D(T) {
+  const renderer = new T.WebGLRenderer({ canvas: $("scene3d"), antialias: true });
+  renderer.setPixelRatio(1);
+  renderer.autoClear = false;
+  const scene = new T.Scene();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const lambert = (color, extra = {}) => new T.MeshLambertMaterial({ color, ...extra });
+
+  // Langit (gradien) dan kabut jarak jauh
+  scene.background = canvasTex(T, 4, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#3f82d1"); g.addColorStop(0.45, "#9cc6ec"); g.addColorStop(0.55, "#dbe8ef"); g.addColorStop(1, "#dbe8ef");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  });
+  scene.fog = new T.Fog("#dbe8ef", 60, 300);
+
+  const cam = new T.PerspectiveCamera(V3.FOV, canvas.width / canvas.height, 0.05, 800);
+  cam.position.set(0, V3.CAM_H, 0);
+  scene.add(new T.HemisphereLight("#d6ebff", "#8a7650", 1.15));
+  const sun = new T.DirectionalLight("#fff1d6", 1.7);
+  sun.position.set(40, 80, 30);
+  scene.add(sun);
+
+  // Tanah pasir (lintasan tembak) dan rumput di kiri-kanan
+  const sand = canvasTex(T, 128, 128, (c, w, h) => {
+    c.fillStyle = "#cdb382"; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = Math.random() < 0.5 ? "rgba(120,95,55,.18)" : "rgba(255,240,205,.22)";
+      c.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+  }, 90);
+  const ground = new T.Mesh(new T.PlaneGeometry(900, 900), lambert("#ffffff", { map: sand }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  for (const side of [-1, 1]) {
+    const grass = new T.Mesh(new T.PlaneGeometry(400, 900), lambert("#7f9a4e"));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(side * (26 + 200), 0.02, -300);
+    scene.add(grass);
+  }
+
+  // Tanggul tanah di belakang sasaran
+  const berm = new T.Mesh(new T.BoxGeometry(80, 5, 6), lambert("#a3845a"));
+  berm.position.set(0, 2.5, -75);
+  scene.add(berm);
+
+  // Bukit di kejauhan (low-poly)
+  const hillCols = ["#6f8a4a", "#7c9455", "#5f7a40", "#8a9a62"];
+  for (let i = 0; i < 14; i++) {
+    const r = rnd(25, 60), hgt = rnd(14, 34);
+    const hill = new T.Mesh(new T.ConeGeometry(r, hgt, 7), lambert(hillCols[i % 4], { flatShading: true }));
+    hill.position.set(rnd(-280, 280), hgt / 2 - 2, rnd(-170, -260));
+    hill.rotation.y = rnd(0, Math.PI);
+    scene.add(hill);
+  }
+
+  // Pohon
+  const trunkMat = lambert("#6b4f33"), leafMats = ["#3f6b34", "#4d7a3a", "#36602e"].map((c) => lambert(c, { flatShading: true }));
+  const tree = (x, z, s) => {
+    const g = new T.Group();
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.25 * s, 0.35 * s, 2.2 * s, 6), trunkMat);
+    trunk.position.y = 1.1 * s;
+    g.add(trunk);
+    for (let k = 0; k < 3; k++) {
+      const cone = new T.Mesh(new T.ConeGeometry((2.2 - k * 0.5) * s, 2.6 * s, 7), leafMats[(k + Math.floor(x)) & 1 ? 0 : 1 + (k % 2)]);
+      cone.position.y = (2.4 + k * 1.3) * s;
+      g.add(cone);
+    }
+    g.position.set(x, 0, z);
+    scene.add(g);
+  };
+  for (let i = 0; i < 26; i++) tree(rnd(28, 80) * (i % 2 ? 1 : -1), rnd(-15, -150), rnd(1, 1.8));
+  for (let i = 0; i < 18; i++) tree(rnd(-90, 90), rnd(-85, -130), rnd(1.2, 2.2));
+
+  // Awan
+  const cloudMat = new T.MeshLambertMaterial({ color: "#ffffff", emissive: "#d8e6f2", fog: false });
+  for (let i = 0; i < 9; i++) {
+    const g = new T.Group();
+    for (let k = 0; k < 4; k++) {
+      const puff = new T.Mesh(new T.SphereGeometry(rnd(6, 11), 8, 6), cloudMat);
+      puff.position.set(k * rnd(7, 10), rnd(-2, 2), rnd(-3, 3));
+      puff.scale.y = 0.55;
+      g.add(puff);
+    }
+    g.position.set(rnd(-260, 220), rnd(55, 95), rnd(-280, -360));
+    scene.add(g);
+  }
+
+  // Sasaran siluet dekorasi di kejauhan (seperti foto referensi)
+  const silTex = canvasTex(T, 256, 384, (c, w, h) => {
+    c.fillStyle = "#2c4f9c";
+    c.beginPath(); c.arc(w / 2, 70, 52, 0, Math.PI * 2); c.fill();          // kepala
+    roundRectPath(c, 28, 120, w - 56, h - 130, 50); c.fill();               // badan
+    c.strokeStyle = "#ffffff"; c.lineWidth = 6;
+    for (const rr of [90, 62, 36]) { c.beginPath(); c.arc(w / 2, 230, rr, 0, Math.PI * 2); c.stroke(); }
+    c.fillStyle = "#d63a3a"; c.beginPath(); c.arc(w / 2, 230, 16, 0, Math.PI * 2); c.fill();
+  });
+  const silMat = new T.MeshLambertMaterial({ map: silTex, transparent: true, side: T.DoubleSide });
+  const postMat = lambert("#5f513e");
+  for (const [x, z] of [[-17, -40], [-11, -48], [-5, -36], [6, -44], [12, -38], [18, -50]]) {
+    const sil = new T.Mesh(new T.PlaneGeometry(1.4, 2.1), silMat);
+    sil.position.set(x, 1.9, z);
+    scene.add(sil);
+    const post = new T.Mesh(new T.BoxGeometry(0.1, 0.9, 0.1), postMat);
+    post.position.set(x, 0.45, z - 0.05);
+    scene.add(post);
+  }
+
+  // Tekstur muka papan sasaran (sama persis dengan versi 2D)
+  V3.faceTex = canvasTex(T, 512, 512, (c, w) => {
+    c.translate(w / 2, w / 2);
+    drawFace(c, w / 2 / 1.16, false);
+  });
+
+  // ---- Pistol + tangan (dirender di pass kedua supaya selalu di depan) ----
+  const gunScene = new T.Scene();
+  gunScene.add(new T.HemisphereLight("#e6f2ff", "#6e5c40", 1.3));
+  const gunSun = new T.DirectionalLight("#fff4e0", 1.6);
+  gunSun.position.set(2, 4, 3);
+  gunScene.add(gunSun);
+  const metal = new T.MeshStandardMaterial({ color: "#2b2e33", metalness: 0.65, roughness: 0.38 });
+  const gripM = new T.MeshStandardMaterial({ color: "#1b1c1f", roughness: 0.8 });
+  const skin = new T.MeshStandardMaterial({ color: "#d9a27c", roughness: 0.75 });
+  const sleeve = new T.MeshStandardMaterial({ color: "#3c5a8a", roughness: 0.9 });
+  const gun = new T.Group();
+  const part = (geo, mat, x, y, z, rx = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; gun.add(m); return m; };
+  // laras menghadap +z (Object3D.lookAt mengarahkan sumbu +z ke titik bidik)
+  part(new T.BoxGeometry(0.04, 0.036, 0.21), metal, 0, 0.056, 0.07);             // slide
+  part(new T.BoxGeometry(0.036, 0.022, 0.17), metal, 0, 0.03, 0.06);             // rangka
+  part(new T.CylinderGeometry(0.009, 0.009, 0.02, 10), metal, 0, 0.052, 0.182, Math.PI / 2); // moncong
+  part(new T.BoxGeometry(0.006, 0.01, 0.006), metal, 0, 0.078, 0.165);           // pejera depan
+  part(new T.BoxGeometry(0.03, 0.01, 0.008), metal, 0, 0.078, -0.028);           // pejera belakang
+  part(new T.BoxGeometry(0.034, 0.12, 0.05), gripM, 0, -0.03, -0.012, -0.25);    // gagang
+  part(new T.BoxGeometry(0.008, 0.005, 0.045), metal, 0, 0.0, 0.045);            // pelindung pelatuk
+  part(new T.BoxGeometry(0.08, 0.09, 0.085), skin, 0.004, -0.04, -0.012, -0.25); // telapak menggenggam
+  part(new T.BoxGeometry(0.018, 0.018, 0.075), skin, 0.027, 0.026, 0.05);        // telunjuk lurus di samping rangka
+  part(new T.BoxGeometry(0.018, 0.018, 0.06), skin, -0.027, 0.036, 0.025);       // jempol
+  part(new T.CylinderGeometry(0.036, 0.042, 0.28, 10), skin, 0.01, -0.12, -0.17, 1.15);   // lengan bawah
+  part(new T.CylinderGeometry(0.05, 0.055, 0.3, 10), sleeve, 0.015, -0.21, -0.4, 1.15);   // lengan baju
+  // kilatan moncong
+  const flash = new T.Mesh(new T.CircleGeometry(0.05, 10),
+    new T.MeshBasicMaterial({ color: "#ffd37a", transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
+  flash.position.set(0, 0.052, 0.2);
+  flash.visible = false;
+  gun.add(flash);
+  const flashLight = new T.PointLight("#ffcc66", 0, 1.5);
+  flashLight.position.set(0, 0.06, 0.25);
+  gun.add(flashLight);
+  gunScene.add(gun);
+
+  Object.assign(V3, { renderer, scene, gunScene, cam, gun, flash, flashLight });
+}
+
+function makeBoard() {
+  const T = V3.T;
+  const face = new T.Mesh(new T.PlaneGeometry(2, 2),
+    new T.MeshBasicMaterial({ map: V3.faceTex, depthTest: false, transparent: true }));
+  face.renderOrder = 10;   // selalu di atas pemandangan, tepat di posisi proyeksi 2D
+  const post = new T.Mesh(new T.BoxGeometry(0.08, 1, 0.08), new T.MeshLambertMaterial({ color: "#6b5a43" }));
+  V3.scene.add(face, post);
+  return { face, post };
+}
+
+function render3D(now) {
+  const W = canvas.width, H = canvas.height;
+  if (V3.w !== W || V3.h !== H) {
+    V3.renderer.setSize(W, H, false);
+    V3.cam.aspect = W / H;
+    V3.cam.updateProjectionMatrix();
+    V3.w = W; V3.h = H;
+  }
+  const halfH = V3.D * Math.tan(V3.FOV * Math.PI / 360);
+  const k = 2 * halfH / H;                                           // piksel kanvas -> meter pada bidang sasaran
+  const toWorld = (px, py) => ({ x: (px - W / 2) * k, y: V3.CAM_H - (py - H / 2) * k });
+
+  // Papan sasaran
+  const list = session ? targets : [];
+  while (V3.boards.length < list.length) V3.boards.push(makeBoard());
+  V3.boards.forEach((b, i) => {
+    const t = list[i];
+    const sc = t ? targetScale(t, now) : 0;
+    b.face.visible = sc > 0;
+    b.post.visible = false;
+    if (sc <= 0) return;
+    const p = toWorld(t.x, t.y);
+    const half = t.r * 1.16 * k * sc;
+    b.face.position.set(p.x, p.y, -V3.D);
+    b.face.scale.setScalar(half);
+    b.face.material.opacity = targetAlpha(t, now);
+    const bottom = p.y - half;
+    if (bottom > 0.05) {
+      b.post.visible = true;
+      b.post.scale.y = bottom;
+      b.post.position.set(p.x, bottom / 2, -V3.D - 0.05);
+    }
+  });
+
+  // Pistol mengikuti titik bidik, dengan hentakan saat menembak
+  const has = aim.valid;
+  const ax = has ? aim.dx : 0.5, ay = has ? aim.dy : 0.55;
+  const target = toWorld(ax * W, ay * H);
+  const rec = Math.max(0, 1 - (now - flashAt) / 180);
+  const gun = V3.gun;
+  gun.position.set(0.1 + (ax - 0.5) * 0.22, V3.CAM_H - 0.27 + (0.5 - ay) * 0.08 - (has ? 0 : 0.08), -0.62);
+  gun.lookAt(target.x, target.y, -V3.D);
+  gun.rotateX(-rec * 0.32);
+  gun.translateZ(-rec * 0.05);
+  const fl = now - flashAt < 60;
+  V3.flash.visible = fl;
+  V3.flash.rotation.z = Math.random() * Math.PI;
+  V3.flashLight.intensity = fl ? 4 : 0;
+
+  V3.renderer.clear();
+  V3.renderer.render(V3.scene, V3.cam);
+  V3.renderer.clearDepth();
+  V3.renderer.render(V3.gunScene, V3.cam);
+}
+
+function updateStageClasses() {
+  $("stage").classList.toggle("mode3d", use3D());
+  $("stage").classList.toggle("cam", cameraOn && ctl === "kamera");
+}
+async function applyView() {
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === settings.view)));
+  if (settings.view === "3d" && !V3.ready) {
+    showError("");
+    const btn = document.querySelector('[data-view="3d"]');
+    btn.textContent = "Memuat 3D...";
+    try {
+      await ensure3D();
+    } catch (e) {
+      console.error(e);
+      showError("Tampilan 3D gagal dimuat (butuh internet untuk mengunduh Three.js). Kembali ke tampilan 2D.");
+      settings.view = "2d"; saveSettings();
+      btn.textContent = "3D lapangan";
+      return applyView();
+    }
+    btn.textContent = "3D lapangan";
+  }
+  updateStageClasses();
+}
+
+// ============ LOOP UTAMA ============
+let lastFrameT = performance.now();
+function frame() {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - lastFrameT) / 1000);
+  lastFrameT = now;
+
+  if (ctl === "kamera" && cameraOn && modelsReady && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    try { detect(now); } catch (e) { console.error(e); }
+  }
+  if (now - fpsT >= 1000) {
+    setText("fps", `Tangan ${handFrames} FPS · Pose ${poseFrames} FPS`);
+    handFrames = 0; poseFrames = 0; fpsT = now;
+  }
+
+  if (reload.active && now - reload.start >= PARAMS.RELOAD_TIME) finishReload();
+  if (session && !session.over) {
+    if (session.cfg) updateTargets(now);
+    if (duel) updateDuel(now);
+    if (session.end && now >= session.end) finishSession();
+    else if (!session.over) {
+      if (tutorial) updateTutorial(now);
+      renderHud(now);
+    }
+  }
+
+  // Deteksi hanya ~15-30 kali per detik, tapi layar 60 fps:
+  // posisi bidik yang tampil diinterpolasi supaya gerakannya mulus.
+  if (ctl === "kamera") {
+    const k = 1 - Math.exp(-dt * 38);
+    aim.dx += (aim.fx - aim.dx) * k;
+    aim.dy += (aim.fy - aim.dy) * k;
+  }
+  render(now);
+  requestAnimationFrame(frame);
+}
+
+// ============ TOMBOL, MOUSE, KEYBOARD ============
+function setCtl(c) {
+  ctl = c; store.set("ctl", c);
+  document.querySelectorAll("[data-ctl]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ctl === c)));
+  aim.valid = false; fX.reset(); fY.reset();
+  showError("");
+  updateStageClasses();
+  goMenu();
+}
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+  if (settings.view === b.dataset.view) return;
+  settings.view = b.dataset.view; saveSettings();
+  applyView();
+}));
+document.querySelectorAll("[data-ctl]").forEach((b) => b.addEventListener("click", () => setCtl(b.dataset.ctl)));
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+  selectedMode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  updateModeCard();
+}));
+$("btnMulai").addEventListener("click", () => startSession(selectedMode));
+$("btnTutorial").addEventListener("click", () => startSession("tutorial"));
+$("btnSelesai").addEventListener("click", stopSession);
+$("btnIsi").addEventListener("click", () => requestReload());
+$("btnTengah").addEventListener("click", recenter);
+$("tutLewati").addEventListener("click", () => { if (TUT[tutorial.i].akhir) goMenu(); else nextTut(); });
+$("hMenu").addEventListener("click", goMenu);
+$("hLagi").addEventListener("click", () => {
+  const m = session.mode;
+  if (m === "karier") selectedLevel = session.levelIdx;
+  $("hasil").close(); startSession(m);
+});
+$("hLanjut").addEventListener("click", () => {
+  selectedLevel = Math.min(LEVELS.length - 1, session.levelIdx + 1);
+  $("hasil").close(); startSession("karier");
+});
+$("karierBox").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-lvl]");
+  if (!b || b.disabled) return;
+  selectedLevel = Number(b.dataset.lvl);
+  updateModeCard();
+});
+$("hasil").addEventListener("cancel", (e) => { e.preventDefault(); goMenu(); });
+$("btnResetStat").addEventListener("click", () => {
+  if (!confirm("Hapus semua statistik, pencapaian, riwayat, rekor, dan progres Karier?")) return;
+  for (const k of ["statistik", "pencapaian", "riwayat", "karier", "rekor.waktu", "rekor.latihan"]) {
+    try { localStorage.removeItem("bidik." + k); } catch {}
+  }
+  selectedLevel = 0;
+  renderStats();
+  updateModeCard();
+});
+$("nama").value = store.get("nama", "");
+$("nama").addEventListener("input", () => store.set("nama", $("nama").value));
+$("nama2").value = store.get("nama2", "");
+$("nama2").addEventListener("input", () => store.set("nama2", $("nama2").value));
+selectedLevel = karierData().unlocked - 1;
+
+function mouseToAim(e) {
+  const r = canvas.getBoundingClientRect();
+  aim.fx = aim.dx = (e.clientX - r.left) / r.width;
+  aim.fy = aim.dy = (e.clientY - r.top) / r.height;
+  aim.valid = true;
+}
+canvas.addEventListener("pointermove", (e) => { if (ctl === "mouse") mouseToAim(e); });
+canvas.addEventListener("pointerleave", (e) => { if (ctl === "mouse" && e.pointerType === "mouse") aim.valid = false; });
+canvas.addEventListener("pointerdown", (e) => {
+  if (ctl !== "mouse") return;
+  initAudio();
+  mouseToAim(e);
+  if (e.button === 2) requestReload();
+  else if (e.button === 0) tryFire(aim.fx, aim.fy, performance.now());
+});
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select")) return;
+  if (e.key === "r" || e.key === "R") requestReload();
+  else if (e.key === "c" || e.key === "C") recenter();
+  else if (e.key === " " && ctl === "mouse" && session) { e.preventDefault(); tryFire(aim.fx, aim.fy, performance.now()); }
+  else if (e.key === "Escape" && session && !$("hasil").open) stopSession();
+});
+
+// ============ MULAI ============
+bindSettings();
+setCtl(ctl);
+updateModeCard();
+applyView();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
